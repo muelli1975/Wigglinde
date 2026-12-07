@@ -5,6 +5,8 @@ prefix="$PWD/build/native-media"
 src="$PWD/build"
 mkdir -p "$prefix"
 jobs=$(getconf _NPROCESSORS_ONLN)
+cxx_lib=-lstdc++
+if [[ "$(uname -s)" == Darwin ]]; then cxx_lib=-lc++; fi
 test "$(git -C "$src/ffmpeg" rev-parse HEAD)" = '74e4393595cf2b5857f0da925c4e0dd74ea306e5'
 (
   cd "$src/zimg"
@@ -23,7 +25,8 @@ test "$(git -C "$src/ffmpeg" rev-parse HEAD)" = '74e4393595cf2b5857f0da925c4e0dd
     --enable-gpl --enable-libx264 --enable-libzimg --enable-static --disable-shared \
     --disable-doc --disable-debug --disable-ffplay --disable-network --disable-autodetect \
     --enable-zlib --pkg-config-flags=--static \
-    --extra-cflags="-I$prefix/include" --extra-ldflags="-L$prefix/lib"
+    --extra-cflags="-I$prefix/include" --extra-ldflags="-L$prefix/lib" --extra-libs="$cxx_lib" \
+    || { tail -n 80 ffbuild/config.log; exit 1; }
   make -j"$jobs" ffmpeg
   cp ffmpeg "$prefix/ffmpeg"
 )

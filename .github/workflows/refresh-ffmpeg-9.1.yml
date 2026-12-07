@@ -2,7 +2,7 @@ name: Refresh verified Wigglinde 1.1 packages with FFmpeg 9.1
 on:
   push:
     branches: ['codex/refresh-ffmpeg-9.1']
-    paths: ['.github/workflows/refresh-ffmpeg-9.1.yml']
+    paths: ['.github/workflows/refresh-ffmpeg-9.1.yml', 'tools/build_refresh_ffmpeg.sh', 'tools/refresh_packaged_ffmpeg.py']
 concurrency: wigglinde-release-1.1
 permissions:
   contents: read
