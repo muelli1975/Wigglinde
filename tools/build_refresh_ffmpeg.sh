@@ -5,7 +5,7 @@ prefix="$PWD/build/native-media"
 src="$PWD/build"
 mkdir -p "$prefix"
 jobs=$(getconf _NPROCESSORS_ONLN)
-cxx_lib=-lstdc++
+cxx_lib='-lstdc++ -lm'
 if [[ "$(uname -s)" == Darwin ]]; then cxx_lib=-lc++; fi
 test "$(git -C "$src/ffmpeg" rev-parse HEAD)" = '74e4393595cf2b5857f0da925c4e0dd74ea306e5'
 (

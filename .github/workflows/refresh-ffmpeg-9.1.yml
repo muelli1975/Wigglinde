@@ -3,21 +3,12 @@ on:
   push:
     branches: ['codex/refresh-ffmpeg-9.1']
     paths: ['.github/workflows/refresh-ffmpeg-9.1.yml', 'tools/build_refresh_ffmpeg.sh', 'tools/refresh_packaged_ffmpeg.py']
-concurrency: wigglinde-release-1.1
 permissions:
   contents: read
 jobs:
-  verify:
-    runs-on: ${{ matrix.os }}
+  verify_linux:
+    runs-on: ubuntu-22.04
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {os: windows-2022, label: Windows_x64, extension: zip}
-          - {os: ubuntu-22.04, label: Linux_x64, extension: tar.gz}
-          - {os: macos-15, label: macOS_AppleSilicon, extension: zip}
-          - {os: macos-15-intel, label: macOS_Intel, extension: zip}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,65 +17,55 @@ jobs:
       - name: Fetch the published platform archive
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v1.1 --repo "${{ github.repository }}" --pattern "Wigglinde_1.1_${{ matrix.label }}.${{ matrix.extension }}" --dir original
-      - if: runner.os == 'Windows'
-        name: Verify the pinned Windows encoder
-        shell: pwsh
-        run: |
-          curl.exe -fL --retry 3 --retry-all-errors 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z' -o ffmpeg.7z
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          if ((Get-FileHash ffmpeg.7z -Algorithm SHA256).Hash.ToLowerInvariant() -ne '835b9a733445ba7a56a37a26cf7bde84e2f3ce7da2a8ec984276bb2abb1b922c') { throw 'FFmpeg checksum mismatch' }
-          7z e ffmpeg.7z "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe" -oencoder -y
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y nasm autoconf automake libtool xvfb xauth
-      - if: runner.os == 'macOS'
-        run: brew install nasm autoconf automake libtool
-      - if: runner.os != 'Windows'
-        uses: actions/checkout@v4
+        run: gh release download v1.1 --repo "${{ github.repository }}" --pattern "Wigglinde_1.1_Linux_x64.tar.gz" --dir original
+      - run: sudo apt-get update && sudo apt-get install -y nasm autoconf automake libtool xvfb xauth
+      - uses: actions/checkout@v4
         with:
           repository: FFmpeg/FFmpeg
           ref: n9.1
           path: build/ffmpeg
           persist-credentials: false
-      - if: runner.os != 'Windows'
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: mirror/x264
           ref: c24e06c2e184345ceb33eb20a15d1024d9fd3497
           path: build/x264
           persist-credentials: false
-      - if: runner.os != 'Windows'
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
           repository: sekrit-twc/zimg
           ref: f819b14e8f39d1282400b0d9543e8ef73c1b2bbd
           path: build/zimg
           persist-credentials: false
-      - if: runner.os != 'Windows'
-        run: bash tools/build_refresh_ffmpeg.sh
-      - if: runner.os == 'Windows'
-        run: python tools/refresh_packaged_ffmpeg.py "${{ matrix.label }}" encoder/ffmpeg.exe
-      - if: runner.os != 'Windows'
-        run: python tools/refresh_packaged_ffmpeg.py "${{ matrix.label }}" build/native-media/ffmpeg
+      - run: bash tools/build_refresh_ffmpeg.sh
+      - run: python tools/refresh_packaged_ffmpeg.py Linux_x64 build/native-media/ffmpeg
       - uses: actions/upload-artifact@v4
         with:
-          name: wigglinde-refresh-${{ matrix.label }}
+          name: wigglinde-refresh-Linux_x64
           path: publish/*
           retention-days: 1
           if-no-files-found: error
   publish:
-    needs: verify
+    needs: verify_linux
     runs-on: ubuntu-24.04
+    concurrency: wigglinde-release-1.1
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - name: Fetch the verified Windows and macOS packages
+        uses: actions/download-artifact@v4
         with:
+          github-token: ${{ github.token }}
+          run-id: 47811776403
           pattern: wigglinde-refresh-*
           path: packages
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: wigglinde-refresh-Linux_x64
+          path: packages
       - name: Refresh all verified platform assets at the existing tag
         env:
           GH_TOKEN: ${{ github.token }}
