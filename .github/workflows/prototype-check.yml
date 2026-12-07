@@ -12,7 +12,7 @@ jobs:
   geometry-and-export:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-15, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     steps:
@@ -21,5 +21,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install -e .
+      - name: Confirm the wheel supplies the encoder
+        run: python -c "from pathlib import Path; import imageio_ffmpeg as ff; executable = Path(ff.get_ffmpeg_exe()).resolve(); assert executable.is_relative_to(Path(ff.__file__).resolve().parent), executable; print(ff.__version__, ff.get_ffmpeg_version(), executable)"
       - run: python -m unittest discover -s tests -v
       - run: python -m wigglinde --help
