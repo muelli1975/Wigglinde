@@ -1,0 +1,93 @@
+name: Refresh verified Wigglinde 1.1 packages with FFmpeg 9.1
+on:
+  push:
+    branches: ['codex/refresh-ffmpeg-9.1']
+    paths: ['.github/workflows/refresh-ffmpeg-9.1.yml']
+concurrency: wigglinde-release-1.1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2022, label: Windows_x64, extension: zip}
+          - {os: ubuntu-22.04, label: Linux_x64, extension: tar.gz}
+          - {os: macos-15, label: macOS_AppleSilicon, extension: zip}
+          - {os: macos-15-intel, label: macOS_Intel, extension: zip}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Fetch the published platform archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v1.1 --repo "${{ github.repository }}" --pattern "Wigglinde_1.1_${{ matrix.label }}.${{ matrix.extension }}" --dir original
+      - if: runner.os == 'Windows'
+        name: Verify the pinned Windows encoder
+        shell: pwsh
+        run: |
+          curl.exe -fL --retry 3 --retry-all-errors 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z' -o ffmpeg.7z
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash ffmpeg.7z -Algorithm SHA256).Hash.ToLowerInvariant() -ne '835b9a733445ba7a56a37a26cf7bde84e2f3ce7da2a8ec984276bb2abb1b922c') { throw 'FFmpeg checksum mismatch' }
+          7z e ffmpeg.7z "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe" -oencoder -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y nasm autoconf automake libtool xvfb xauth
+      - if: runner.os == 'macOS'
+        run: brew install nasm autoconf automake libtool
+      - if: runner.os != 'Windows'
+        uses: actions/checkout@v4
+        with:
+          repository: FFmpeg/FFmpeg
+          ref: n9.1
+          path: build/ffmpeg
+          persist-credentials: false
+      - if: runner.os != 'Windows'
+        uses: actions/checkout@v4
+        with:
+          repository: mirror/x264
+          ref: c24e06c2e184345ceb33eb20a15d1024d9fd3497
+          path: build/x264
+          persist-credentials: false
+      - if: runner.os != 'Windows'
+        uses: actions/checkout@v4
+        with:
+          repository: sekrit-twc/zimg
+          ref: f819b14e8f39d1282400b0d9543e8ef73c1b2bbd
+          path: build/zimg
+          persist-credentials: false
+      - if: runner.os != 'Windows'
+        run: bash tools/build_refresh_ffmpeg.sh
+      - if: runner.os == 'Windows'
+        run: python tools/refresh_packaged_ffmpeg.py "${{ matrix.label }}" encoder/ffmpeg.exe
+      - if: runner.os != 'Windows'
+        run: python tools/refresh_packaged_ffmpeg.py "${{ matrix.label }}" build/native-media/ffmpeg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wigglinde-refresh-${{ matrix.label }}
+          path: publish/*
+          retention-days: 1
+          if-no-files-found: error
+  publish:
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wigglinde-refresh-*
+          path: packages
+          merge-multiple: true
+      - name: Refresh all verified platform assets at the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(find packages -maxdepth 1 -type f | wc -l)" = 4
+          python3 .github/scripts/replace-release-assets.py v1.1 .github/ffmpeg-refresh-release.json packages

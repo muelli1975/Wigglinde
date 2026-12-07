@@ -1,0 +1,9 @@
+{
+  "id": 416460128,
+  "assets": {
+    "Wigglinde_1.1_Linux_x64.tar.gz": "sha256:2fe379fad6259943921c9edcfb22c37b2369a82cde8f242f4be438c304bb5a42",
+    "Wigglinde_1.1_macOS_AppleSilicon.zip": "sha256:5e155e212828aa9c2cf5b6bf999d18b7378affb2aa08a9bb46724b793e4e2021",
+    "Wigglinde_1.1_macOS_Intel.zip": "sha256:4aa1f9361495a3f2bd7ae4492aa73119a0a20dfbfce2dd814e571d8219fb4e3f",
+    "Wigglinde_1.1_Windows_x64.zip": "sha256:700f359a6872ad563da4b3daa79a00a540651353faa52f0533e6d29ff452b55d"
+  }
+}
