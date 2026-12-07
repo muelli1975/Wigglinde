@@ -1,0 +1,68 @@
+name: Compare FFmpeg for the Wiggle MP4 export
+on:
+  push:
+    branches: ['codex/compare-ffmpeg-mp4']
+    paths: ['.github/workflows/compare-ffmpeg-mp4.yml', '.github/scripts/measure-mp4.py']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: windows-2022
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: Wigglinde
+            reference: dcf3c401e72f244b2cc4b92fa079f370165fe5d4
+            pillow: '12.3.0'
+            tests: 'tests/test_export.py tests/test_animated_images.py tests/test_sdr_color.py'
+          - project: SplatTricia
+            reference: e7bfb65ecb68620e6f86becd2a5f299ad2f84105
+            pillow: '11.3.0'
+            tests: 'tests/test_exports.py tests/test_animated_images.py tests/test_sdr_color.py'
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: muelli1975/${{ matrix.project }}
+          ref: ${{ matrix.reference }}
+          path: application
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install numpy "Pillow==${{ matrix.pillow }}" pytest imageio-ffmpeg==0.8.2
+      - name: Fetch and verify the alternative builds
+        run: |
+          python -m pip install --target legacy imageio-ffmpeg==0.6.0
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          curl.exe -fL --retry 3 --retry-all-errors 'https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.7z' -o ffmpeg.7z
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          if ((Get-FileHash ffmpeg.7z -Algorithm SHA256).Hash.ToLowerInvariant() -ne '835b9a733445ba7a56a37a26cf7bde84e2f3ce7da2a8ec984276bb2abb1b922c') { throw 'FFmpeg checksum mismatch' }
+          7z e ffmpeg.7z "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe" -oencoder-new -y
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+      - name: Compare 7.1, the current imageio wheel and 9.1
+        env:
+          APP_TESTS: ${{ matrix.tests }}
+          APP_NAME: ${{ matrix.project }}
+        run: |
+          $wheel = python -c "import imageio_ffmpeg as ff; print(ff.get_ffmpeg_exe())"
+          $env:PYTHONPATH = "$pwd/legacy"
+          $legacy = python -c "import imageio_ffmpeg as ff; print(ff.get_ffmpeg_exe())"
+          $new = (Resolve-Path 'encoder-new/ffmpeg.exe').Path
+          $benchmark = (Resolve-Path '.github/scripts/measure-mp4.py').Path
+          $env:PYTHONPATH = "$pwd/application/src"
+          Set-Location application
+          foreach ($encoder in @($legacy, $wheel, $new)) {
+            $env:IMAGEIO_FFMPEG_EXE = $encoder
+            python -c "import imageio_ffmpeg as ff; print(ff.get_ffmpeg_version())"
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            $tests = $env:APP_TESTS.Split(' ')
+            python -m pytest -q @tests
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            python $benchmark $env:APP_NAME $wheel
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
