@@ -21,13 +21,13 @@ Mit denselben beiden Eingaben und demselben CPU-RVS/P1/Simple-5-Renderer bleibt
 der Vorteil in der mittleren Ansicht sichtbar. Restfehler bleiben; kein
 allgemeines Qualitätsurteil und kein Vergleich mit einer echten Mittelaufnahme.
 
-Unveränderte 1024×682 je Auge, sRGB-Umrechnung wie LAS2, Float32, acht Threads,
+Unveränderte 1024×682 je Halbbild, sRGB-Umrechnung wie LAS2, Float32, acht Threads,
 16 Autoren-Iterationen, max_disp 768, reversibler Suchversatz 68 (anschließend
 entfernt). Rechte Karte mit getauschten und horizontal gespiegelten Eingaben.
 Keine Justage, Skalierung, Konvergenz- oder Originaländerung. Fünf RVS-Ansichten.
 CPU läuft nach isolierter Geräteanpassung ohne CUDA-Extension. Vollständiges
 Checkpoint-Laden mit strict=True; timm 0.5.4 isoliert, kein ImageNet-Download.
-Prozess-RSS etwa 2,6 GiB. Einzelaugenläufe 18–54 s bei wechselnder CPU-Konkurrenz;
+Prozess-RSS etwa 2,6 GiB. Einzelläufe pro Halbbild 18–54 s bei wechselnder CPU-Konkurrenz;
 kein belastbarer Geschwindigkeitsvergleich und keine 2160p-Speicherzusage.
 
 ## Noch vor einer Aufnahme ins Paket zu klären

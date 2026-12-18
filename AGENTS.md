@@ -16,7 +16,7 @@ for this project's agreed scope and `docs/DEVELOPMENT.md` for its actual status.
 - Preserve originals. Record transforms and inference settings in diagnostic output.
 - Input pairs are already aligned. No automatic/manual alignment, source crop,
   or convergence/window change. Remove temporary matching offsets after inference.
-- The converter assumes Full-SBS with normal-width eye images, like the other
+- The converter assumes Full-SBS with normal-width views, like the other
   Stereo-Tools. No Half-SBS selector or format auto-detection was agreed.
 - Input order is fixed: left view on the left, right view on the right. No L/R swap.
 - Normal PCs remain a target. Measure CPU time and RAM; never hide resource limits
@@ -99,6 +99,8 @@ Follow the existing Windows packaging workflow in `tools/package_windows.py`. In
 3. Review earlier fixes and regression tests for the same behavior. Adapt the relevant tests and add coverage for any newly fixed defect.
 4. Keep equivalent controls consistent in wording, tooltips, spacing, colors and behavior. Check the rendered interface in each supported language at minimum and normal window sizes and at relevant display scaling settings. For selectors, verify that long names fit both in the menu and after selection.
 5. Preserve agreed project-specific behavior. Before departing from a standard or shared behavior, explain the concrete benefit and tradeoffs to Christoph and obtain his agreement.
+
+In UI text, documentation and release notes, call the images in a stereo pair "linkes Halbbild" and "rechtes Halbbild" in German and "left view" and "right view" in English.
 
 ## Release notes
 

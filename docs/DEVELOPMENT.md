@@ -64,7 +64,7 @@ Mischgraph gegen native Referenz: Mittel0,067–0,075px, 99%-Quantil0,72–0,80p
 im Geländerband99%-Quantil1,67–1,70px; einzelne Ausreißer bis77,4px.
 Kleiner Mischgraph-/Float32-Vergleich maximal0,049/0,055px. Diese Messungen sind
 CPU-Ausführung des Mischgraphen, keine physische DirectML-Prüfung. Peak-RSS des
-Mischgraph-Fotoversuchs bei1024×682 je Auge etwa3,5GiB. Kein 2160p-Speicherversprechen.
+Mischgraph-Fotoversuchs bei 1024 × 682 Pixeln je Halbbild etwa 3,5 GiB. Kein 2160p-Speicherversprechen.
 
 Christoph beauftragt am 18. Oktober die Einbindung von Middlebury als zusätzliche
 Modellwahl und die Prüfung benötigter Komponenten. Separate Branch

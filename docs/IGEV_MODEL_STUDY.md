@@ -11,7 +11,7 @@ model menu, packaged ONNX graphs, or precision policy.
 
 One supplied photograph, `bild054_cs.jpg`, SHA-256
 `67855bd0d131560195d945a9e336c3c271079e35ebb15c4b0fcac9407a8b6bb3`.
-Unchanged sRGB eye images, 1024 x 682 pixels each; no source upscaling/crop,
+Unchanged sRGB views, 1024 x 682 pixels each; no source upscaling/crop,
 no extra smoothing, original signed matching offset 68, original replicate padding
 to multiples of 32. Both disparity directions, second by horizontal reflection.
 Same CPU RVS Precision 1 / Simple 5 at positions 0, .25, .5, .75, 1.
@@ -42,7 +42,7 @@ Official Middlebury checkpoint SHA-256:
 Model settings: max disparity 768, original ranges 48/96/192 and intervals 1/2/4,
 original context/correlation/GRU dimensions. Only iteration count changes.
 
-| Iterations | Left | Right | Both eyes |
+| Iterations | Left | Right | Both views |
 | --- | ---: | ---: | ---: |
 | 16 | 19.463 s | 17.732 s | 37.195 s |
 | 32 | 33.769 s | 32.291 s | 66.061 s |
@@ -70,7 +70,7 @@ upstream inference. Official ETH3D checkpoint SHA-256:
 At 32 iterations: left 32.902 s, right 31.647 s, both 64.549 s. Peak process
 RSS about 2872 MiB. Supplementary 16-iteration comparison: left 22.036 s, right
 21.865 s, both 43.901 s; completed pair and all five RVS views. An isolated repeat
-of the right eye also completed (21.404 s). Small timing differences are not a
+of the right view also completed (21.404 s). Small timing differences are not a
 general model speed advantage: ETH3D and Middlebury use the same architecture.
 Good foreground-bar/background separation on this photograph at both iteration
 counts, with local behavior different from Middlebury; no established overall
@@ -97,7 +97,7 @@ Official `middlebury_finetune.pth`, SHA-256
 The author README specifically recommends 80 iterations and max disparity 768
 for Middlebury. Original architecture defaults, CPU Float32. Build-only missing
 `opt_einsum` supplied locally as version 3.4.0; application has no new dependency.
-The complete original 8-thread two-eye run ultimately exited successfully:
+The complete original 8-thread run on both views ultimately exited successfully:
 left 94.931 s, right 106.284 s, both 201.215 s, peak process RSS about 2335 MiB.
 All four arrays in the saved scene were loaded and checked finite; all five
 CPU RVS views rendered. Foreground bars and background are separated well;
@@ -106,7 +106,7 @@ that establishes a need for another bundled choice at this stage.
 
 Correction to the first investigation note: interim process/log snapshots were
 mistakenly interpreted as completed failures. Final process results and logs show
-success, including the subsequent isolated left-eye runs (8 threads, 111.875 s;
+success, including the subsequent isolated left-view runs (8 threads, 111.875 s;
 1 thread, 361.830 s). The extra trials were unnecessary and overlapped, so these
 Selective timings are rough resource observations, not an uncontended benchmark.
 Do not claim Selective-IGEV failed or has an inherent CPU stability problem.
