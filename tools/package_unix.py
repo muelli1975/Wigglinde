@@ -130,8 +130,9 @@ def main():
         text = (ROOT / name).read_text(encoding='utf-8')
         text = text.replace('](docs/', '](source/docs/').replace('](.github/', '](source/.github/')
         (target / name).write_text(text, encoding='utf-8')
-    for name in ('LICENSE', 'THIRD_PARTY.md', 'CHANGELOG.md'):
+    for name in ('LICENSE', 'THIRD_PARTY.md'):
         shutil.copy2(ROOT / name, target / name)
+    shutil.copy2(ROOT / 'docs/releases' / f'{__version__}.md', target / 'CHANGELOG.md')
     source = target / 'source'
     for raw in subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).split(b'\0'):
         if raw:

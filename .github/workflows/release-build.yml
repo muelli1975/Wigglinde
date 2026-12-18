@@ -2,7 +2,7 @@ name: Build and publish Wigglinde 1.1
 on:
   push:
     branches: [release-1.1]
-    paths: ['src/**', 'tools/**', 'tests/**', 'launch.py', 'pyproject.toml', 'README.md', 'README_DE.md', 'THIRD_PARTY.md', 'BUILD.md', 'CHANGELOG.md', 'LICENSE', 'assets/**', '.github/workflows/**']
+    paths: ['src/**', 'tools/**', 'tests/**', 'launch.py', 'pyproject.toml', 'README.md', 'README_DE.md', 'THIRD_PARTY.md', 'BUILD.md', 'docs/releases/**', 'LICENSE', 'assets/**', '.github/workflows/**']
   workflow_dispatch:
 permissions:
   contents: read

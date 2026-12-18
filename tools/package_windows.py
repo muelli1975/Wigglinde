@@ -49,8 +49,9 @@ def main():
         text=Path(name).read_text(encoding='utf-8')
         text=text.replace('](docs/','](source/docs/').replace('](.github/','](source/.github/')
         (target/name).write_text(text,encoding='utf-8')
-    for name in ['LICENSE','THIRD_PARTY.md','CHANGELOG.md']:
+    for name in ['LICENSE','THIRD_PARTY.md']:
         shutil.copy2(name,target/name)
+    shutil.copy2(Path('docs/releases') / f'{__version__}.md', target / 'CHANGELOG.md')
     shutil.copy2('THIRD_PARTY.md',notices/'THIRD_PARTY.md')
     from imageio_ffmpeg import get_ffmpeg_exe
     (notices/'FFmpeg-build.txt').write_bytes(subprocess.check_output([get_ffmpeg_exe(),'-version']))
