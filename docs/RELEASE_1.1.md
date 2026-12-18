@@ -1,12 +1,8 @@
 # Wigglinde 1.1
 
 - Add IGEV++ Middlebury as an alternative depth model for difficult image structures. LAS2-H remains the default.
-- Add animated AVIF export alongside MP4, GIF and PNG sequences.
-- Identify the selected model in output filenames and depth-map metadata.
-- Remember the model selection between sessions.
-- Add an adjustable MP4 cycle count (default: 5).
-- Reduce animated AVIF file sizes.
-- Remember animation size and frame rate separately for each format.
+- Add animated AVIF export alongside MP4, GIF and PNG frame sequences.
+- Dialogs now match the dark interface, including title bars on Windows 11 and macOS.
 
 ## Installation
 
