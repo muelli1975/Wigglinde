@@ -2,7 +2,8 @@
 from pathlib import Path
 from dataclasses import replace
 import json,queue,sys,threading,time
-from tkinter import filedialog,messagebox
+from tkinter import filedialog
+from wigglinde import app_dialogs as messagebox
 import customtkinter as ctk
 from . import __version__,theme as T
 from .titlebar import install_tk_titlebars

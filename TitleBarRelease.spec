@@ -8,7 +8,7 @@ from PyInstaller.config import CONF
 
 root = Path(SPECPATH).resolve()
 target = root / 'portable/Wigglinde'
-base = target / ('Wigglinde.exe' if sys.platform == 'win32' else 'Wigglinde.app/Contents/MacOS/Wigglinde')
+base = target / ('Wigglinde.exe' if sys.platform == 'win32' else 'Wigglinde.app/Contents/MacOS/Wigglinde' if sys.platform == 'darwin' else 'Wigglinde')
 original = CArchiveReader(str(base))
 previous = original.open_embedded_archive('PYZ.pyz')
 entries, code = [], {}
@@ -27,6 +27,13 @@ for path in sorted((root / 'src/wigglinde').rglob('*.py')):
     name = '.'.join(parts)
     entries.append((name, str(path), 'PYMODULE'))
     code[name] = compile(path.read_bytes(), relative.as_posix() + '.py', 'exec', optimize=0)
+
+# The previous application may never have imported Tk's modal dialog module.
+for module in ('tkinter.simpledialog', 'tkinter.dialog'):
+    if module not in code:
+        source = Path(importlib.util.find_spec(module).origin)
+        entries.append((module, str(source), 'PYMODULE'))
+        code[module] = compile(source.read_bytes(), module.replace('.', '/') + '.py', 'exec')
 
 CONF.setdefault('code_cache', {})[id(entries)] = code
 pyz = PYZ(entries)

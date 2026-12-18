@@ -1,0 +1,20 @@
+{
+  "repository": "muelli1975/Wigglinde",
+  "tag": "v1.1",
+  "branch": "main",
+  "previous_tag": "dcf3c401e72f244b2cc4b92fa079f370165fe5d4",
+  "release_id": 416460128,
+  "assets": {
+    "Wigglinde_1.1_Linux_x64.tar.gz": "sha256:954dc942ae99f95a830d5bef003876c2b63ac9a3e8630d730b3dc8579c4f1f1f",
+    "Wigglinde_1.1_macOS_AppleSilicon.zip": "sha256:775bf9cad90b282e9cd425ba50dc7e37924ed8bcbc02def8682c3e16c695a37d",
+    "Wigglinde_1.1_macOS_Intel.zip": "sha256:a54d74ea9b1b94ab123545719b94eec7aa93f4edd359a56be1c3bdaa43d59ac2",
+    "Wigglinde_1.1_Windows_x64.zip": "sha256:8850fa99afa19296088b9ed45d473c0fdd1d3fdd0f78da411ed8d97e7e39c7b4"
+  },
+  "replace": [
+    "Wigglinde_1.1_Linux_x64.tar.gz",
+    "Wigglinde_1.1_macOS_AppleSilicon.zip",
+    "Wigglinde_1.1_macOS_Intel.zip",
+    "Wigglinde_1.1_Windows_x64.zip"
+  ],
+  "release_note": "Application messages, confirmations and input dialogs use the dark interface in both languages."
+}

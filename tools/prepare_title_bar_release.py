@@ -6,17 +6,20 @@ import os
 from pathlib import Path, PurePosixPath
 import platform
 import shutil
+import sys
 import subprocess
 import tempfile
+import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAN = ROOT / '.github/title-bar-update.json'
+PLAN = ROOT / '.github/dialog-update.json'
 PORTABLE = ROOT / 'portable'
 APPLICATION = PORTABLE / 'Wigglinde'
 CANDIDATES = ROOT / 'title-bar-release'
 BUNDLE = 'Wigglinde.app'
 TARGETS = {
+    'Linux_x64': ('Linux', 'x86_64', 'Wigglinde'),
     'Windows_x64': ('Windows', 'AMD64', 'Wigglinde.exe'),
     'macOS_AppleSilicon': ('Darwin', 'arm64', BUNDLE + '/Contents/MacOS/Wigglinde'),
     'macOS_Intel': ('Darwin', 'x86_64', BUNDLE + '/Contents/MacOS/Wigglinde'),
@@ -33,6 +36,10 @@ def digest(path):
 
 
 def unpack(archive, directory, mac):
+    if archive.name.endswith('.tar.gz'):
+        with tarfile.open(archive, 'r:gz') as package:
+            package.extractall(directory, filter='data')
+        return
     with zipfile.ZipFile(archive) as package:
         for name in package.namelist():
             path = PurePosixPath(name)
@@ -67,7 +74,7 @@ def repackage(name, executable, mac):
     frozen = ROOT / 'frozen/Wigglinde' / Path(executable).name
     binary = APPLICATION / executable
     packaged = CArchiveReader(str(frozen)).open_embedded_archive('PYZ.pyz')
-    assert 'wigglinde.titlebar' in packaged.toc
+    assert 'wigglinde.app_dialogs' in packaged.toc
     shutil.copy2(frozen, binary)
     if mac:
         app = APPLICATION / BUNDLE
@@ -90,6 +97,9 @@ def repackage(name, executable, mac):
     archive = CANDIDATES / name
     if mac:
         run('ditto', '-c', '-k', '--sequesterRsrc', '--keepParent', APPLICATION, archive)
+    elif archive.name.endswith('.tar.gz'):
+        with tarfile.open(archive, 'w:gz') as package:
+            package.add(APPLICATION, arcname='Wigglinde')
     else:
         with zipfile.ZipFile(archive, 'w', zipfile.ZIP_DEFLATED, compresslevel=6) as package:
             for file in APPLICATION.rglob('*'):
@@ -112,7 +122,7 @@ def repackage(name, executable, mac):
             run('codesign', '--verify', '--deep', '--strict', app / BUNDLE)
 
     report = json.loads(smoke.read_text(encoding='utf-8'))
-    assert report['status'] == 'passed' and report['mixed_model_bundled'] == (not mac)
+    assert report['status'] == 'passed' and report['mixed_model_bundled'] == (sys.platform == 'win32')
     assert report['gui_worker']['actual_start_button_and_export']
     assert report['model_names_separate'] and report['depth_model_metadata']
     checks = report['model_checks']
@@ -128,7 +138,8 @@ if __name__ == '__main__':
     args = parser.parse_args()
     system, arch, executable = TARGETS[args.platform]
     assert (platform.system(), platform.machine()) == (system, arch)
-    name = f'Wigglinde_1.1_{args.platform}.zip'
+    suffix = '.tar.gz' if system == 'Linux' else '.zip'
+    name = f'Wigglinde_1.1_{args.platform}{suffix}'
     mac = system == 'Darwin'
     if args.stage == 'prepare':
         download(json.loads(PLAN.read_text(encoding='utf-8')), name, mac)

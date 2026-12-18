@@ -52,7 +52,7 @@ def check_button_colors(gui):
 
 def check_gui_worker(gui,source,app_dir):
     """Actual GUI Start -> spawned packaged process -> Middlebury/CPU MP4."""
-    from tkinter import messagebox
+    from . import app_dialogs as messagebox
     import os
     names=['model_name','duration','cycles','save_depth','standard','own']
     saved={name:getattr(gui,name).get() for name in names}

@@ -1,10 +1,10 @@
-name: Refresh Wigglinde 1.1 title bars
+name: Refresh Wigglinde 1.1 application dialogs
 on:
   push:
     branches: [main]
     paths:
       - '.github/workflows/title-bar-release.yml'
-      - '.github/title-bar-update.json'
+      - '.github/dialog-update.json'
       - 'tools/prepare_title_bar_release.py'
       - 'TitleBarRelease.spec'
 
@@ -16,11 +16,13 @@ concurrency:
 
 jobs:
   build:
-    if: github.event.head_commit.message == 'Refresh Wigglinde 1.1 title bars'
+    if: github.event.head_commit.message == 'Refresh Wigglinde 1.1 application dialogs'
     strategy:
       fail-fast: false
       matrix:
         include:
+          - runner: ubuntu-22.04
+            label: Linux_x64
           - runner: windows-2025
             label: Windows_x64
           - runner: macos-15
@@ -36,6 +38,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12.10'
+      - name: Check modal dialogs
+        if: runner.os != 'Linux'
+        run: python tests/test_app_dialogs.py
       - name: Verify and extract the current release archive
         id: runtime
         env:
@@ -45,7 +50,14 @@ jobs:
         run: |
           python -m pip install "pyinstaller==${{ steps.runtime.outputs.pyinstaller }}"
           python -m PyInstaller --noconfirm --clean --distpath frozen --workpath build/title-bar TitleBarRelease.spec
+      - name: Exercise the rebuilt Linux package and modal dialogs
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y xvfb xauth python3-tk
+          xvfb-run -a python tests/test_app_dialogs.py
+          xvfb-run -a python tools/prepare_title_bar_release.py package Linux_x64
       - name: Exercise the rebuilt extracted package
+        if: runner.os != 'Linux'
         run: python tools/prepare_title_bar_release.py package ${{ matrix.label }}
       - name: Play packaged AVIF in the installed browser
         if: runner.os == 'Windows'
@@ -55,7 +67,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Wigglinde-title-bar-${{ matrix.label }}
-          path: title-bar-release/Wigglinde_1.1_*.zip
+          path: title-bar-release/Wigglinde_1.1_*
           compression-level: 0
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
@@ -80,7 +92,7 @@ jobs:
           pattern: Wigglinde-title-bar-*
           path: release-files
           merge-multiple: true
-      - name: Publish checked Windows and macOS packages
+      - name: Publish checked desktop packages
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python scripts/publish_title_bar_update.py --root release-files --config .github/title-bar-update.json
+        run: python scripts/publish_title_bar_update.py --root release-files --config .github/dialog-update.json
