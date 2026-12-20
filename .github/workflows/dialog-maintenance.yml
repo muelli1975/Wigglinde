@@ -8,7 +8,7 @@ permissions:
   actions: read
 concurrency:
   group: dialog-refresh-1.0
-  cancel-in-progress: false
+  cancel-in-progress: ${{ contains(github.event.head_commit.message, '[supersede-failed-check]') }}
 env:
   ORT_DISABLE_TELEMETRY: '1'
 jobs:
