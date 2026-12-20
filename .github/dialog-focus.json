@@ -2,14 +2,13 @@
   "program": "Wigglinde",
   "version": "1.0",
   "modules": {
-    "wigglinde.dialog_buttons": "src/wigglinde/dialog_buttons.py",
-    "wigglinde.app_dialogs": "src/wigglinde/app_dialogs.py"
+    "wigglinde.dialog_buttons": "src/wigglinde/dialog_buttons.py"
   },
   "assets": {
-    "Wigglinde_1.0_Linux_x64.tar.gz": "sha256:7dd8bad9d841fef30be843ba891a10ca75e1669fe0461ad0dcbedb5e06119033",
-    "Wigglinde_1.0_macOS_AppleSilicon.zip": "sha256:94c0ee6a2df93c08c2d49ba02bc577b55a34c6b3480c25baeab72fc0b93b7cb2",
-    "Wigglinde_1.0_macOS_Intel.zip": "sha256:914399ddad5203af56268c1b8b91be33e59f428c81300eb9ed02527abc2732a8",
-    "Wigglinde_1.0_Windows_x64.zip": "sha256:cbb84b7087f7dc7b8738da3c4fc4fecff934edcb322c455c9f48a9e247527368"
+    "Wigglinde_1.0_Linux_x64.tar.gz": "sha256:440cfadf41664ff76910ae05f74d9c069a7b576855ab9d50dcdea80bd54823e1",
+    "Wigglinde_1.0_macOS_AppleSilicon.zip": "sha256:93bc17a34c492f297046f4b4dfdea7653ba63e8d58b10111964a49bac309f293",
+    "Wigglinde_1.0_macOS_Intel.zip": "sha256:dbbf671d54be62ddc22401989ea95718a4c5e8c0060cb2621aa31fdd2cfb72c8",
+    "Wigglinde_1.0_Windows_x64.zip": "sha256:8805096dd23d1dbb32fc3f3445cc229d5559e9586980e6bdc4d44a2d80012bd5"
   },
   "archives": [
     "Wigglinde_1.0_Linux_x64.tar.gz",
@@ -19,8 +18,8 @@
   ],
   "windows": "Wigglinde_1.0_Windows_x64.zip",
   "baseline": {
-    "wigglinde.app_dialogs": [
-      "d5c9a4a08a81da9463556d84c6b7359514b42879ef040d83164696b0973e5289"
+    "wigglinde.dialog_buttons": [
+      "5fd78f04b6c430aed265199eb1c39801a8f22f151ec5a838dfb55d47af7061ca"
     ]
   }
 }
