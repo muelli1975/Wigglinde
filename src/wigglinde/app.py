@@ -1,7 +1,8 @@
 """Portable converter with the shared Stereo-Tools controls and path selection."""
 from pathlib import Path
 import json,queue,sys,threading,time
-from tkinter import filedialog,messagebox
+from tkinter import filedialog
+from wigglinde import app_dialogs as messagebox
 import customtkinter as ctk
 from . import __version__,theme as T
 from .devices import graphics_adapters
