@@ -1,0 +1,26 @@
+{
+  "program": "Wigglinde",
+  "version": "1.0",
+  "modules": {
+    "wigglinde.dialog_buttons": "src/wigglinde/dialog_buttons.py",
+    "wigglinde.app_dialogs": "src/wigglinde/app_dialogs.py"
+  },
+  "assets": {
+    "Wigglinde_1.0_Linux_x64.tar.gz": "sha256:7dd8bad9d841fef30be843ba891a10ca75e1669fe0461ad0dcbedb5e06119033",
+    "Wigglinde_1.0_macOS_AppleSilicon.zip": "sha256:94c0ee6a2df93c08c2d49ba02bc577b55a34c6b3480c25baeab72fc0b93b7cb2",
+    "Wigglinde_1.0_macOS_Intel.zip": "sha256:914399ddad5203af56268c1b8b91be33e59f428c81300eb9ed02527abc2732a8",
+    "Wigglinde_1.0_Windows_x64.zip": "sha256:cbb84b7087f7dc7b8738da3c4fc4fecff934edcb322c455c9f48a9e247527368"
+  },
+  "archives": [
+    "Wigglinde_1.0_Linux_x64.tar.gz",
+    "Wigglinde_1.0_macOS_AppleSilicon.zip",
+    "Wigglinde_1.0_macOS_Intel.zip",
+    "Wigglinde_1.0_Windows_x64.zip"
+  ],
+  "windows": "Wigglinde_1.0_Windows_x64.zip",
+  "baseline": {
+    "wigglinde.app_dialogs": [
+      "d5c9a4a08a81da9463556d84c6b7359514b42879ef040d83164696b0973e5289"
+    ]
+  }
+}

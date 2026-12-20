@@ -1,4 +1,5 @@
 """Small application dialogs with explicit actions and native modal keyboard handling."""
+from .dialog_buttons import DialogButton
 import tkinter as tk
 from tkinter import font, simpledialog, ttk
 from .titlebar import restyle_tk_titlebar
@@ -41,19 +42,12 @@ class ActionDialog(simpledialog.Dialog):
                                 ('Dialog.thumb', 'Vertical.Scrollbar.thumb')]:
             if element not in style.element_names():
                 style.element_create(element, 'from', 'clam', source)
-        # Match the reference dialog independently of the owner's native ttk theme.
-        for part in ('padding', 'label'):
-            if 'Dialog.' + part not in style.element_names():
-                style.element_create('Dialog.' + part, 'from', 'clam', 'Button.' + part)
         style.layout('Dialog.TButton', [('Dialog.border', {'sticky': 'nswe', 'children': [
-            ('Dialog.padding', {'sticky': 'nswe', 'children': [('Dialog.label', {'sticky': 'nswe'})]})]})])
+            ('Button.padding', {'sticky': 'nswe', 'children': [('Button.label', {'sticky': 'nswe'})]})]})])
         style.configure('Dialog.TButton', background=SURFACE, foreground=TEXT, padding=(9, 5),
-                        font=('Segoe UI', 10), anchor='center', width=-11, relief='raised',
-                        borderwidth=2, bordercolor='#333333', lightcolor=SURFACE, darkcolor=SURFACE)
+                        bordercolor='#333333', lightcolor=SURFACE, darkcolor=SURFACE)
         style.map('Dialog.TButton', background=[('active', '#282828')],
-                  bordercolor=[('focus', GOLD), ('active', GOLD)],
-                  foreground=[('disabled', '#727272')],
-                  lightcolor=[('active', '#9c7c38')], darkcolor=[('active', '#9c7c38')])
+                  bordercolor=[('focus', GOLD), ('active', GOLD)])
         style.layout('Dialog.Vertical.TScrollbar', [('Dialog.trough', {'sticky': 'ns', 'children': [
             ('Dialog.thumb', {'expand': True, 'sticky': 'nswe'})]})])
         style.configure('Dialog.Vertical.TScrollbar', troughcolor=SURFACE, background='#555555',
@@ -89,9 +83,9 @@ class ActionDialog(simpledialog.Dialog):
         actions = tk.Frame(self, background=PANEL)
         actions.pack(anchor='e', padx=17, pady=(4, 14))
         if self.cancel_text:
-            cancel = ttk.Button(actions, name='cancel', text=self.cancel_text, command=self.cancel, style='Dialog.TButton')
+            cancel = DialogButton(actions, name='cancel', text=self.cancel_text, command=self.cancel, style='Dialog.TButton')
             cancel.pack(side='left', padx=(0, 8))
-        accept = ttk.Button(actions, name='accept', text=self.action_text, command=self.ok, style='Dialog.TButton')
+        accept = DialogButton(actions, name='accept', text=self.action_text, command=self.ok, style='Dialog.TButton')
         accept.pack(side='left')
         for button in actions.winfo_children():
             for key in ('<Return>', '<KP_Enter>'):
