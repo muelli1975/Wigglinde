@@ -93,6 +93,34 @@ def check_opening(window, icon_path):
 
 
 
+
+def press_key(widget, key):
+    """Send an actual Windows Enter, keypad Enter or Escape to the focused control."""
+    import time
+    root = widget._root()
+    widget.focus_force()
+    root.update()
+    if sys.platform != 'win32':
+        widget.event_generate(key)
+        root.update()
+        return
+    import ctypes
+    from ctypes import wintypes
+    user = ctypes.WinDLL('user32')
+    user.GetFocus.restype = wintypes.HWND
+    hwnd = user.GetFocus()
+    assert hwnd, (key, root.focus_get())
+    vk = 27 if key == '<Escape>' else 13
+    scan = user.MapVirtualKeyW(vk, 0)
+    bits = 1 | (scan << 16) | ((key == '<KP_Enter>') << 24)
+    user.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    assert user.PostMessageW(hwnd, 0x0100, vk, bits)
+    assert user.PostMessageW(hwnd, 0x0101, vk, bits | 0xc0000000)
+    for _ in range(10):
+        root.update()
+        time.sleep(.01)
+
+
 def check_actions(dialog, cancel, accept):
     dialog.update_idletasks()
     left, right = cancel.winfo_rootx(), accept.winfo_rootx()
@@ -122,13 +150,12 @@ def test_messages():
                         assert cancel['text'] == ('Cancel' if lang == 'en' else 'Abbrechen')
                         assert accept['text'] == ('Save' if lang == 'en' else 'Speichern')
                         button = accept if approve or key == '<Escape>' else cancel
-                        button.focus_force()
-                        dialog.update()
-                        button.event_generate(key)
+                        press_key(button, key)
+                        assert not dialog.winfo_exists(), (lang, scaling, key, root.focus_get())
                     with patch.object(dialogs.ActionDialog, 'wait_window', drive):
                         result = dialogs.askyesno('Test', 'Model component ' * 14, parent=root,
                                                   language=lang, action=('Speichern','Save'))
-                        assert result == approve
+                        assert result == approve, (lang, scaling, key, result)
     finally:
         root.destroy()
 
