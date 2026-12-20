@@ -11,5 +11,24 @@
     "Wigglinde_1.0_macOS_AppleSilicon.zip",
     "Wigglinde_1.0_macOS_Intel.zip",
     "Wigglinde_1.0_Windows_x64.zip"
+  ],
+  "program": "Wigglinde",
+  "tag": "v1.0",
+  "modules": {
+    "wigglinde.app_dialogs": "src/wigglinde/app_dialogs.py",
+    "wigglinde.titlebar": "src/wigglinde/titlebar.py",
+    "wigglinde.app": "src/wigglinde/app.py"
+  },
+  "source_updates": [
+    ".github/dialog-maintenance/collect.py",
+    ".github/dialog-maintenance/dialog_release.spec",
+    ".github/dialog-maintenance/plan.json",
+    ".github/dialog-maintenance/publish.py",
+    ".github/dialog-maintenance/refreeze.py",
+    ".github/workflows/dialog-maintenance.yml",
+    "src/wigglinde/app.py",
+    "src/wigglinde/app_dialogs.py",
+    "src/wigglinde/titlebar.py",
+    "tests/windows_dialog_maintenance.py"
   ]
 }
