@@ -1,7 +1,9 @@
 """Portable converter with the shared Stereo-Tools controls and path selection."""
+import sys
 from pathlib import Path
 from dataclasses import replace
 import json,queue,sys,threading,time
+import tkinter as tk
 from tkinter import filedialog
 from wigglinde import app_dialogs as messagebox
 import customtkinter as ctk
@@ -36,6 +38,10 @@ def screen_work_area(window):
 class WigglindeApp(ctk.CTk):
     def __init__(self,app_dir=None):
         ctk.set_appearance_mode('dark');super().__init__()
+        self.withdraw()
+        if sys.platform.startswith("linux"):
+            self.update_idletasks()
+        self.attributes("-alpha", 0.0)
         install_tk_titlebars(self)
         self.app_dir=Path(app_dir or app_directory());self.settings_path=self.app_dir/'settings.json'
         icon=self.app_dir/'assets/wigglinde.ico'
@@ -81,6 +87,20 @@ class WigglindeApp(ctk.CTk):
         self.input_folder.trace_add('write',lambda *_:self._input_changed(self.input_folder,self.input_file))
         self.own.trace_add('write',lambda *_:self._dependencies())
         self.protocol('WM_DELETE_WINDOW',self._close);self.after(100,self._poll)
+
+        self.update_idletasks()
+        self.deiconify()
+        self.update()
+        if sys.platform.startswith("linux"):
+            if not self.winfo_viewable():
+                self.wait_visibility()
+            painted = tk.BooleanVar(master=self)
+            self.after_idle(lambda: self.after(32, painted.set, True))
+            self.wait_variable(painted)
+            self.update_idletasks()
+        if self.tk.call("info", "commands", str(self)):
+            self.update_idletasks()
+            self.attributes("-alpha", 1.0)
 
     def tr(self,key,**values):return tr(self.locale,key,**values)
     def _localize(self,widget,key):
