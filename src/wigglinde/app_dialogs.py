@@ -38,12 +38,19 @@ class ActionDialog(simpledialog.Dialog):
                                 ('Dialog.thumb', 'Vertical.Scrollbar.thumb')]:
             if element not in style.element_names():
                 style.element_create(element, 'from', 'clam', source)
+        # Match the reference dialog independently of the owner's native ttk theme.
+        for part in ('padding', 'label'):
+            if 'Dialog.' + part not in style.element_names():
+                style.element_create('Dialog.' + part, 'from', 'clam', 'Button.' + part)
         style.layout('Dialog.TButton', [('Dialog.border', {'sticky': 'nswe', 'children': [
-            ('Button.padding', {'sticky': 'nswe', 'children': [('Button.label', {'sticky': 'nswe'})]})]})])
+            ('Dialog.padding', {'sticky': 'nswe', 'children': [('Dialog.label', {'sticky': 'nswe'})]})]})])
         style.configure('Dialog.TButton', background=SURFACE, foreground=TEXT, padding=(9, 5),
-                        bordercolor='#333333', lightcolor=SURFACE, darkcolor=SURFACE)
+                        font=('Segoe UI', 10), anchor='center', width=-11, relief='raised',
+                        borderwidth=2, bordercolor='#333333', lightcolor=SURFACE, darkcolor=SURFACE)
         style.map('Dialog.TButton', background=[('active', '#282828')],
-                  bordercolor=[('focus', GOLD), ('active', GOLD)])
+                  bordercolor=[('focus', GOLD), ('active', GOLD)],
+                  foreground=[('disabled', '#727272')],
+                  lightcolor=[('active', '#9c7c38')], darkcolor=[('active', '#9c7c38')])
         style.layout('Dialog.Vertical.TScrollbar', [('Dialog.trough', {'sticky': 'ns', 'children': [
             ('Dialog.thumb', {'expand': True, 'sticky': 'nswe'})]})])
         style.configure('Dialog.Vertical.TScrollbar', troughcolor=SURFACE, background='#555555',
