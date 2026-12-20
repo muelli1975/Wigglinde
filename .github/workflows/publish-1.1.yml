@@ -5,46 +5,125 @@ permissions:
   contents: write
   actions: read
 jobs:
+  publish-archives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: Wigglinde-1.1-*
+        path: packages
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: Wigglinde
+        packages: |-
+          packages/Wigglinde-1.1-Windows_x64/dist/Wigglinde_1.1_Windows_x64.zip
+          packages/Wigglinde-1.1-Linux_x64/release/Wigglinde_1.1_Linux_x64.tar.gz
+          packages/Wigglinde-1.1-macOS_AppleSilicon/release/Wigglinde_1.1_macOS_AppleSilicon.zip
+          packages/Wigglinde-1.1-macOS_Intel/release/Wigglinde_1.1_macOS_Intel.zip
+        roots: packages
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  publish-desktop:
+    needs: publish-archives
+    if: needs.publish-archives.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.publish-archives.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: Wigglinde
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    needs:
+    - publish-archives
+    - publish-desktop
+    if: success() && needs.publish-desktop.result == 'success'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: Wigglinde-1.1-*
-          path: packages
-      - name: Verify all four packages, stage assets and update existing 1.1
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs'), path = require('path'), crypto = require('crypto');
-            const owner = context.repo.owner, repo = context.repo.repo, tag = 'v1.1';
-            const renderer = 'RVS CPU Precision 1 Simple 5';
-            const labels = ['Windows_x64', 'Linux_x64', 'macOS_AppleSilicon', 'macOS_Intel'];
-            const models = ['LAS2-H', 'IGEV++ Middlebury'];
-            const verified = [];
-            for (const label of labels) {
-              const root = path.join('packages', 'Wigglinde-1.1-' + label);
-              const report = JSON.parse(fs.readFileSync(path.join(root, 'output/package-verification.json')));
-              const smoke = JSON.parse(fs.readFileSync(path.join(root, 'output', label === 'Windows_x64' ? 'windows-smoke.json' : 'native-smoke.json')));
-              const parallel = JSON.parse(fs.readFileSync(path.join(root, 'output/rvs-parallel.json')));
-              const name = 'Wigglinde_1.1_' + label + (label === 'Linux_x64' ? '.tar.gz' : '.zip');
-              if (report.status !== 'passed' || report.version !== '1.1' || report.platform !== label || report.commit !== context.sha || report.renderer !== renderer || report.filename !== name || JSON.stringify(report.models) !== JSON.stringify(models) || smoke.status !== 'passed' || parallel.status !== 'passed') throw new Error('Package checks failed: ' + label);
-              if (label === 'Windows_x64' ? !report.actual_packaged_application_tested || !smoke.mixed_model_bundled : !report.actual_extracted_package_tested || smoke.mixed_model_bundled) throw new Error('Packaged application not tested: ' + label);
-              if (smoke.gui_worker?.status !== 'passed' || !smoke.gui_worker.actual_start_button_and_export || smoke.gui_worker.processing_process_id === smoke.gui_worker.gui_process_id) throw new Error('GUI worker check missing: ' + label);
-              if (!smoke.model_names_separate || !smoke.depth_model_metadata || smoke.model_checks.length !== 1 || smoke.model_checks[0].model !== models[1] || smoke.model_checks[0].iterations !== 16 || smoke.model_checks[0].status !== 'passed') throw new Error('Middlebury or filename checks missing: ' + label);
-              if (smoke.model_metadata.length !== (label === 'Windows_x64' ? 4 : 2) || !smoke.model_metadata.every(m => models.includes(m.model))) throw new Error('Wrong bundled model set: ' + label);
-              if (!['mp4','gif','png','avif'].every(ext => smoke.formats.some(r => r.output.endsWith('.'+ext) || (ext === 'png' && r.output.endsWith('_png'))))) throw new Error('Missing export test: '+label);
-              if (!smoke.formats.every(r => r.status === 'passed' && r.renderer === renderer && r.blending?.BlendingMethod === 'Simple' && r.blending?.BlendingFactor === 5)) throw new Error('Wrong renderer: ' + label);
-              const data = fs.readFileSync(path.join(root, label === 'Windows_x64' ? 'dist' : 'release', name));
-              const digest = 'sha256:' + crypto.createHash('sha256').update(data).digest('hex');
-              if (data.length !== report.bytes || digest !== 'sha256:' + report.sha256) throw new Error('Package digest differs: ' + label);
-              verified.push({name, data, digest, size: data.length});
-            }
-            const browserRoot = path.join('packages', 'Wigglinde-1.1-Windows_x64', 'output');
-            const browser = JSON.parse(fs.readFileSync(path.join(browserRoot, 'browser-animations.json')));
-            if (browser.status !== 'passed' || !['avif'].every(ext => browser.animations.some(a => a.file.endsWith('.'+ext) && a.status === 'passed'))) throw new Error('Browser animation checks missing');
-            require('child_process').execFileSync('python', ['tools/publish_color_update.py', '--root', 'packages', '--config', '.github/color-update.json'], {stdio:'inherit', env:process.env});
+    - uses: actions/checkout@v4
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: Wigglinde
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - name: Verify all four packages, stage assets and update existing 1.1
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs'), path = require('path'), crypto = require('crypto');
+          const owner = context.repo.owner, repo = context.repo.repo, tag = 'v1.1';
+          const renderer = 'RVS CPU Precision 1 Simple 5';
+          const labels = ['Windows_x64', 'Linux_x64', 'macOS_AppleSilicon', 'macOS_Intel'];
+          const models = ['LAS2-H', 'IGEV++ Middlebury'];
+          const verified = [];
+          for (const label of labels) {
+            const root = path.join('packages', 'Wigglinde-1.1-' + label);
+            const report = JSON.parse(fs.readFileSync(path.join(root, 'output/package-verification.json')));
+            const smoke = JSON.parse(fs.readFileSync(path.join(root, 'output', label === 'Windows_x64' ? 'windows-smoke.json' : 'native-smoke.json')));
+            const parallel = JSON.parse(fs.readFileSync(path.join(root, 'output/rvs-parallel.json')));
+            const name = 'Wigglinde_1.1_' + label + (label === 'Linux_x64' ? '.tar.gz' : '.zip');
+            if (report.status !== 'passed' || report.version !== '1.1' || report.platform !== label || report.commit !== context.sha || report.renderer !== renderer || report.filename !== name || JSON.stringify(report.models) !== JSON.stringify(models) || smoke.status !== 'passed' || parallel.status !== 'passed') throw new Error('Package checks failed: ' + label);
+            if (label === 'Windows_x64' ? !report.actual_packaged_application_tested || !smoke.mixed_model_bundled : !report.actual_extracted_package_tested || smoke.mixed_model_bundled) throw new Error('Packaged application not tested: ' + label);
+            if (smoke.gui_worker?.status !== 'passed' || !smoke.gui_worker.actual_start_button_and_export || smoke.gui_worker.processing_process_id === smoke.gui_worker.gui_process_id) throw new Error('GUI worker check missing: ' + label);
+            if (!smoke.model_names_separate || !smoke.depth_model_metadata || smoke.model_checks.length !== 1 || smoke.model_checks[0].model !== models[1] || smoke.model_checks[0].iterations !== 16 || smoke.model_checks[0].status !== 'passed') throw new Error('Middlebury or filename checks missing: ' + label);
+            if (smoke.model_metadata.length !== (label === 'Windows_x64' ? 4 : 2) || !smoke.model_metadata.every(m => models.includes(m.model))) throw new Error('Wrong bundled model set: ' + label);
+            if (!['mp4','gif','png','avif'].every(ext => smoke.formats.some(r => r.output.endsWith('.'+ext) || (ext === 'png' && r.output.endsWith('_png'))))) throw new Error('Missing export test: '+label);
+            if (!smoke.formats.every(r => r.status === 'passed' && r.renderer === renderer && r.blending?.BlendingMethod === 'Simple' && r.blending?.BlendingFactor === 5)) throw new Error('Wrong renderer: ' + label);
+            const data = fs.readFileSync(path.join(root, label === 'Windows_x64' ? 'dist' : 'release', name));
+            const digest = 'sha256:' + crypto.createHash('sha256').update(data).digest('hex');
+            if (data.length !== report.bytes || digest !== 'sha256:' + report.sha256) throw new Error('Package digest differs: ' + label);
+            verified.push({name, data, digest, size: data.length});
+          }
+          const browserRoot = path.join('packages', 'Wigglinde-1.1-Windows_x64', 'output');
+          const browser = JSON.parse(fs.readFileSync(path.join(browserRoot, 'browser-animations.json')));
+          if (browser.status !== 'passed' || !['avif'].every(ext => browser.animations.some(a => a.file.endsWith('.'+ext) && a.status === 'passed'))) throw new Error('Browser animation checks missing');
+          require('child_process').execFileSync('python', ['tools/publish_color_update.py', '--root', 'packages', '--config', '.github/color-update.json'], {stdio:'inherit', env:process.env});
+

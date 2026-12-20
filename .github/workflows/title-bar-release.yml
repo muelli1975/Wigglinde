@@ -77,22 +77,100 @@ jobs:
           path: output/*smoke.json
           if-no-files-found: ignore
 
-  publish:
+  publish-archives:
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     permissions:
-      contents: write
+      actions: read
+      contents: read
+    outputs:
+      artifact_name: desktop-input-publish-${{ github.run_attempt }}
+      matrix: ${{ steps.archives.outputs.matrix }}
+      sha256: ${{ steps.archives.outputs.sha256 }}
+      bundle: ${{ steps.handoff.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@v4
-        with:
-          pattern: Wigglinde-title-bar-*
-          path: release-files
-          merge-multiple: true
-      - name: Publish checked desktop packages
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python scripts/publish_title_bar_update.py --root release-files --config .github/dialog-update.json
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        pattern: Wigglinde-title-bar-*
+        path: release-files
+        merge-multiple: true
+    - name: Stage the final release archives
+      id: archives
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: stage
+        app: Wigglinde
+        packages: release-files
+        roots: release-files
+    - name: Keep the exact release input
+      id: handoff
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-input-publish-${{ github.run_attempt }}
+        path: .release-ui/handoff.tar
+        include-hidden-files: true
+        if-no-files-found: error
+        compression-level: 0
+        retention-days: 1
+  publish-desktop:
+    needs: publish-archives
+    if: needs.publish-archives.outputs.bundle != ''
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.publish-archives.outputs.matrix) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: native
+        app: Wigglinde
+        target: ${{ matrix.target }}
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: desktop-evidence-publish-${{ matrix.target }}-${{ github.run_attempt }}
+        path: desktop-evidence
+        if-no-files-found: error
+        retention-days: 7
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    needs:
+    - build
+    - publish-archives
+    - publish-desktop
+    if: success() && needs.publish-desktop.result == 'success'
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+    - uses: actions/download-artifact@v4
+      with:
+        name: ${{ needs.publish-archives.outputs.artifact_name }}
+        path: .release-ui
+    - name: Restore the archives that passed native checks
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@6c6dfa45b6a77f258295b3be9251f1dd20f2b81d
+      with:
+        mode: restore
+        app: Wigglinde
+        sha256: ${{ needs.publish-archives.outputs.sha256 }}
+    - name: Publish checked desktop packages
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: python scripts/publish_title_bar_update.py --root release-files --config .github/dialog-update.json
+
