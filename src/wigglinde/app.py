@@ -1,4 +1,5 @@
 """Portable converter with the shared Stereo-Tools controls and path selection."""
+import sys
 from pathlib import Path
 from dataclasses import replace
 import json,queue,sys,threading,time
@@ -36,6 +37,9 @@ def screen_work_area(window):
 class WigglindeApp(ctk.CTk):
     def __init__(self,app_dir=None):
         ctk.set_appearance_mode('dark');super().__init__()
+        if sys.platform == "win32":
+            self.withdraw()
+            self.attributes("-alpha", 0.0)
         install_tk_titlebars(self)
         self.app_dir=Path(app_dir or app_directory());self.settings_path=self.app_dir/'settings.json'
         icon=self.app_dir/'assets/wigglinde.ico'
@@ -81,6 +85,14 @@ class WigglindeApp(ctk.CTk):
         self.input_folder.trace_add('write',lambda *_:self._input_changed(self.input_folder,self.input_file))
         self.own.trace_add('write',lambda *_:self._dependencies())
         self.protocol('WM_DELETE_WINDOW',self._close);self.after(100,self._poll)
+
+        if sys.platform == "win32":
+            # Realize the client area and lay out its children before the first visible frame.
+            self.deiconify()
+            self.update()
+            if self.tk.call("info", "commands", str(self)):
+                self.update_idletasks()
+                self.attributes("-alpha", 1.0)
 
     def tr(self,key,**values):return tr(self.locale,key,**values)
     def _localize(self,widget,key):

@@ -75,6 +75,21 @@ jobs:
         run: |
           python -m pip install playwright
           python tools/check_browser_animations.py output --output output/browser-animations.json
+      - name: Check the first visible Windows layout
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install pillow psutil
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python scripts/check_windows_startup.py "dist/Wigglinde_*Windows*.zip" Wigglinde startup-evidence
+      - name: Keep startup measurements and frames
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: startup-evidence-${{ github.job }}-${{ strategy.job-index }}
+          path: startup-evidence/
+          if-no-files-found: ignore
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         if: always()
         with:
