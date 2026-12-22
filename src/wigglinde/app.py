@@ -31,9 +31,34 @@ def screen_work_area(window):
             return area.left,area.top,area.right,area.bottom
     return 0,0,window.winfo_screenwidth(),window.winfo_screenheight()
 
+
+def _bind_entry_focus(root):
+    # CTk draws its own border around the native Entry. Restore the exact
+    # per-field style on exit, including the original corner geometry.
+    def enter(event):
+        field = event.widget.master
+        if not isinstance(field, (ctk.CTkEntry, ctk.CTkComboBox)):
+            return
+        if field.cget('state') == 'disabled' or hasattr(field, '_focus_edge'):
+            return
+        field._focus_edge = (field.cget('border_color'), field.cget('border_width'))
+        field.configure(border_color='#c6a95e', border_width=1)
+
+    def leave(event):
+        field = event.widget.master
+        if hasattr(field, '_focus_edge'):
+            color, width = field._focus_edge
+            del field._focus_edge
+            field.configure(border_color=color, border_width=width)
+
+    root.bind_class('Entry', '<FocusIn>', enter, add='+')
+    root.bind_class('Entry', '<FocusOut>', leave, add='+')
+
+
 class WigglindeApp(ctk.CTk):
     def __init__(self,app_dir=None):
         ctk.set_appearance_mode('dark');super().__init__()
+        _bind_entry_focus(self)
         self.app_dir=Path(app_dir or app_directory());self.settings_path=self.app_dir/'settings.json'
         icon=self.app_dir/'assets/wigglinde.ico'
         if sys.platform=='win32' and icon.is_file():self.iconbitmap(default=str(icon))
