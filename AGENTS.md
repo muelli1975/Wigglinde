@@ -52,8 +52,8 @@ for this project's agreed scope and `docs/DEVELOPMENT.md` for its actual status.
 ## Authorized 1.1 Test 3 experiment (18 October 2026)
 
 Christoph requests removing OpenGL and the iteration selector from the test build,
-cleaning their code/dependencies/models, and comparing LAS2 variants. Work on
-`test-models-1.1`; retain stable main/v1.0 and the historical test branches.
+cleaning their code/dependencies/models, and comparing LAS2 variants. The original
+work was on `test-models-1.1`. Retain stable main/v1.0 and the historical test branches.
 Explicit S/M/L/H model menu, default H. H has four fixed iterations and its
 existing CPU FP32 / DirectML mixed policy. S/M/L use the same explicit CPU FP32 /
 DirectML mixed policy at Christoph's request. Numerical differences are recorded;
@@ -101,6 +101,13 @@ Follow the existing Windows packaging workflow in `tools/package_windows.py`. In
 5. Preserve agreed project-specific behavior. Before departing from a standard or shared behavior, explain the concrete benefit and tradeoffs to Christoph and obtain his agreement.
 
 In UI text, documentation and release notes, call the images in a stereo pair "linkes Halbbild" and "rechtes Halbbild" in German and "left view" and "right view" in English.
+
+## Branch policy
+
+- Keep `main` at the current published version. Use one shared `development/<version>` branch for the next version and, only when needed, at most one `maintenance/<version>` branch per older version still being maintained.
+- Before starting work, identify the existing branch for the intended version and verify its source state. Reuse it even if it has an older name. If the correct branch is unclear, ask Christoph before creating another one.
+- Commit individual fixes, documentation and help changes on the appropriate version branch. Run tests, package checks and releases from that same branch or its exact commit. Do not create separate branches for these tasks.
+- Leave historical and completed test branches untouched. Present cleanup candidates and obtain Christoph's explicit approval before deleting any branch.
 
 ## Release notes
 
