@@ -1,4 +1,5 @@
 """Small application dialogs with explicit actions and native modal keyboard handling."""
+from .dialog_buttons import DialogButton
 import tkinter as tk
 from tkinter import font, simpledialog, ttk
 from .titlebar import restyle_tk_titlebar
@@ -79,9 +80,9 @@ class ActionDialog(simpledialog.Dialog):
         actions = tk.Frame(self, background=PANEL)
         actions.pack(anchor='e', padx=17, pady=(4, 14))
         if self.cancel_text:
-            cancel = ttk.Button(actions, name='cancel', text=self.cancel_text, command=self.cancel, style='Dialog.TButton')
+            cancel = DialogButton(actions, name='cancel', text=self.cancel_text, command=self.cancel, style='Dialog.TButton')
             cancel.pack(side='left', padx=(0, 8))
-        accept = ttk.Button(actions, name='accept', text=self.action_text, command=self.ok, style='Dialog.TButton')
+        accept = DialogButton(actions, name='accept', text=self.action_text, command=self.ok, style='Dialog.TButton')
         accept.pack(side='left')
         for button in actions.winfo_children():
             for key in ('<Return>', '<KP_Enter>'):
