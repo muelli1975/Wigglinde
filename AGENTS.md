@@ -31,8 +31,7 @@ for this project's agreed scope and `docs/DEVELOPMENT.md` for its actual status.
   Retain the exact notices applicable to each distributed component. Never copy
   the research-only FoundationStereo source into the application.
 - User-authorized 1.0 rebuild (17 October 2026): fixed native Simple factor 5,
-  no blending controls. Rebuild all four released platforms. Retain the separate
-  experimental 1.1 Test 1 branch; do not merge its options into 1.0.
+  no blending controls. Keep the experimental 1.1 blending options out of 1.0.
 - Current milestone: version 1.0, LAS2-H (four iterations; CPU Float32, GPU mixed Float16/Float32), CPU/DirectML + RVS CPU.
   Precision 1, RGB, Simple 5, normalized encoded sRGB without extra gamma
   conversions. Default MP4 720p / CPU. Optional jointly normalized 16-bit depth maps.
@@ -52,8 +51,7 @@ for this project's agreed scope and `docs/DEVELOPMENT.md` for its actual status.
 ## Authorized 1.1 Test 3 experiment (18 October 2026)
 
 Christoph requests removing OpenGL and the iteration selector from the test build,
-cleaning their code/dependencies/models, and comparing LAS2 variants. The original
-work was on `test-models-1.1`. Retain stable main/v1.0 and the historical test branches.
+cleaning their code/dependencies/models, and comparing LAS2 variants.
 Explicit S/M/L/H model menu, default H. H has four fixed iterations and its
 existing CPU FP32 / DirectML mixed policy. S/M/L use the same explicit CPU FP32 /
 DirectML mixed policy at Christoph's request. Numerical differences are recorded;
@@ -65,7 +63,7 @@ code/weight licenses, CPU/ONNX/DirectML; do not bundle an unverified integration
 ## Authorized 1.1 Test 4: IGEV++ Middlebury
 
 Christoph requests integrating official Middlebury and assessing requirements.
-Work on test-igev-middlebury-1.1. Add it to existing model menu, preserve H default
+Add it to the existing model menu, preserve H default
 and LAS2 graphs. Fixed16 iterations and maxdisp768; CPU Float32, GPU mixed, CPU RVS.
 No torch/timm/CUDA runtime dependency, no automatic download/fallback. Preserve
 shared ONNX transport math and signed offsets. Verify native/operator/ONNX parity,
@@ -107,7 +105,8 @@ In UI text, documentation and release notes, call the images in a stereo pair "l
 - Keep `main` at the current published version. Use one shared `development/<version>` branch for the next version and, only when needed, at most one `maintenance/<version>` branch per older version still being maintained.
 - Before starting work, identify the existing branch for the intended version and verify its source state. Reuse it even if it has an older name. If the correct branch is unclear, ask Christoph before creating another one.
 - Commit individual fixes, documentation and help changes on the appropriate version branch. Run tests, package checks and releases from that same branch or its exact commit. Do not create separate branches for these tasks.
-- Leave historical and completed test branches untouched. Present cleanup candidates and obtain Christoph's explicit approval before deleting any branch.
+- The nine completed experiments are archived in the verified Git backup of 24 December 2026. Do not recreate their branches for routine work.
+- Before deleting a branch, check outstanding changes, pull requests and workflow references. Verify that unique commits are recoverable and obtain Christoph's explicit approval.
 
 ## Release notes
 
