@@ -31,8 +31,7 @@ for this project's agreed scope and `docs/DEVELOPMENT.md` for its actual status.
   Retain the exact notices applicable to each distributed component. Never copy
   the research-only FoundationStereo source into the application.
 - User-authorized 1.0 rebuild (17 October 2026): fixed native Simple factor 5,
-  no blending controls. Rebuild all four released platforms. Retain the separate
-  experimental 1.1 Test 1 branch; do not merge its options into 1.0.
+  no blending controls. Keep the experimental 1.1 blending options out of 1.0.
 - Current milestone: version 1.0, LAS2-H (four iterations; CPU Float32, GPU mixed Float16/Float32), CPU/DirectML + RVS CPU.
   Precision 1, RGB, Simple 5, normalized encoded sRGB without extra gamma
   conversions. Default MP4 720p / CPU. Optional jointly normalized 16-bit depth maps.
@@ -54,7 +53,8 @@ for this project's agreed scope and `docs/DEVELOPMENT.md` for its actual status.
 - Keep `main` at the current published version. Use one shared `development/<version>` branch for the next version and, only when needed, at most one `maintenance/<version>` branch per older version still being maintained.
 - Before starting work, identify the existing branch for the intended version and verify its source state. Reuse it even if it has an older name. If the correct branch is unclear, ask Christoph before creating another one.
 - Commit individual fixes, documentation and help changes on the appropriate version branch. Run tests, package checks and releases from that same branch or its exact commit. Do not create separate branches for these tasks.
-- Leave historical and completed test branches untouched. Present cleanup candidates and obtain Christoph's explicit approval before deleting any branch.
+- The nine completed experiments are archived in the verified Git backup of 24 December 2026. Do not recreate their branches for routine work.
+- Before deleting a branch, check outstanding changes, pull requests and workflow references. Verify that unique commits are recoverable and obtain Christoph's explicit approval.
 
 ## Release notes
 
