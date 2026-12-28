@@ -24,7 +24,7 @@ jobs:
       shell: powershell
     - run: python tests/ui_prepare.py src/wigglinde/ui_standard.py
       name: Include opt-in measurement in the test build
-    - run: python tools/prepare_title_bar_release.py prepare Windows_x64
+    - run: python tests/ui_assets.py Wigglinde
       env:
         GH_TOKEN: ${{ github.token }}
       id: runtime
