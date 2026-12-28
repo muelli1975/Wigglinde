@@ -183,7 +183,7 @@ class WigglindeApp(ctk.CTk):
         self._label(bar,'model').grid(row=0,column=0,padx=(0,8))
         self.model_menu=self._menu(bar,self.model_name,list(MODELS),self._save_quietly,width=180);self.model_menu.grid(row=0,column=1,sticky='w')
         self._label(bar,'device').grid(row=0,column=2,padx=(16,8))
-        self._menu(bar,self.device,list(self.adapters),width=245).grid(row=0,column=3,sticky='w')
+        self._menu(bar,self.device,list(self.adapters),width=270).grid(row=0,column=3,sticky='ew')
         self._label(bar,'renderer').grid(row=0,column=4,padx=(12,0))
         self.depth_check=self._check(f,'save_depth',self.save_depth,self._save_quietly)
         self.depth_check.grid(row=3,column=0,sticky='w',padx=12,pady=(0,9))
