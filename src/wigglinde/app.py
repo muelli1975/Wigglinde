@@ -1,4 +1,6 @@
 """Portable converter with the shared Stereo-Tools controls and path selection."""
+from . import ui_standard as ui
+from . import ui_ctk as ui_widgets
 import sys
 from pathlib import Path
 from dataclasses import replace
@@ -62,6 +64,7 @@ def _bind_entry_focus(root):
 class WigglindeApp(ctk.CTk):
     def __init__(self,app_dir=None):
         ctk.set_appearance_mode('dark');super().__init__()
+        ui.install(self)
         _bind_entry_focus(self)
         self.withdraw()
         if sys.platform.startswith("linux"):
@@ -134,11 +137,11 @@ class WigglindeApp(ctk.CTk):
     def _label(self,parent,text,**kw):
         return self._localize(ctk.CTkLabel(parent,text=self.tr(text) if text in TEXT else text,text_color=T.TEXT,font=(T.FONT_FAMILY,13),**kw),text)
     def _button(self,parent,text,command,**kw):
-        b=ctk.CTkButton(parent,text=self.tr(text) if text in TEXT else text,command=command,fg_color=T.BUTTON_BG,hover_color=T.BUTTON_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,border_width=T.BORDER_WIDTH,border_color=T.BORDER,corner_radius=T.RADIUS_CONTROL,height=30,**kw);b.grid_propagate(False);self.controls.append(b);return self._localize(b,text)
+        b=ui_widgets.CTkButton(parent,text=self.tr(text) if text in TEXT else text,command=command,fg_color=T.BUTTON_BG,hover_color=T.BUTTON_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,border_width=T.BORDER_WIDTH,border_color=T.BORDER,corner_radius=T.RADIUS_CONTROL,height=30,**kw);b.grid_propagate(False);self.controls.append(b);return self._localize(b,text)
     def _menu(self,parent,variable,values,command=None,width=140):
-        b=ctk.CTkOptionMenu(parent,variable=variable,values=values,command=command,width=width,height=30,dynamic_resizing=False,fg_color=T.PANEL,button_color=T.PANEL_HOVER,button_hover_color=T.BORDER,dropdown_fg_color=T.BG_SOFT,dropdown_hover_color=T.PANEL_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,dropdown_text_color=T.TEXT);self.controls.append(b);return b
+        b=ui_widgets.CTkOptionMenu(parent,variable=variable,values=values,command=command,width=width,height=30,dynamic_resizing=False,fg_color=T.PANEL,button_color=T.PANEL_HOVER,button_hover_color=T.BORDER,dropdown_fg_color=T.BG_SOFT,dropdown_hover_color=T.PANEL_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,dropdown_text_color=T.TEXT);self.controls.append(b);return b
     def _check(self,parent,text,var,command=None):
-        b=ctk.CTkCheckBox(parent,text=self.tr(text) if text in TEXT else text,variable=var,command=command,fg_color=T.GOLD,hover_color=T.GOLD_LIGHT,border_color=T.BORDER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,height=24);self.controls.append(b);return self._localize(b,text)
+        b=ui_widgets.CTkCheckBox(parent,text=self.tr(text) if text in TEXT else text,variable=var,command=command,fg_color=T.GOLD,hover_color=T.GOLD_LIGHT,border_color=T.BORDER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,height=24);self.controls.append(b);return self._localize(b,text)
     def _entry(self,parent,var,width=140):
         b=ctk.CTkEntry(parent,textvariable=var,width=width,height=30,fg_color=T.BG_SOFT,border_color=T.BORDER,text_color=T.TEXT);self.controls.append(b);return b
     def _panel(self,row):
@@ -154,7 +157,7 @@ class WigglindeApp(ctk.CTk):
         head=ctk.CTkFrame(self,fg_color='transparent');head.grid(row=0,column=0,sticky='ew',padx=22,pady=(12,9));head.grid_columnconfigure(0,weight=1)
         ctk.CTkLabel(head,text='Wigglinde',font=(T.FONT_FAMILY,25,'bold'),text_color=T.GOLD_LIGHT).grid(row=0,column=0,sticky='w')
         self._label(head,'version').grid(row=0,column=1,padx=(8,20))
-        self._menu(head,self.language,['Deutsch','English'],self._language_changed,120).grid(row=0,column=2)
+        self._menu(head,self.language,['Deutsch','English'],self._language_changed,96).grid(row=0,column=2)
         f=self._panel(1)
         self.file_entry=self._path_row(f,0,'single',self.input_file,self._choose_file)
         self.folder_entry=self._path_row(f,1,'folder',self.input_folder,self._choose_folder)
@@ -192,10 +195,10 @@ class WigglindeApp(ctk.CTk):
         self._show_status();self._show_elapsed()
         footer=ctk.CTkFrame(self,fg_color='transparent');footer.grid(row=5,column=0,sticky='ew',padx=18,pady=(0,12));footer.grid_columnconfigure(0,weight=1)
         self.diagnose_button=self._button(footer,'diagnose',lambda:self._start(True),width=220);self.diagnose_button.grid(row=0,column=0,sticky='w',padx=(0,12))
-        self.start=self._button(footer,'start',self._start,width=150);self.start.grid(row=0,column=1,padx=(0,8))
+        self.start=self._button(footer,'start',self._start,width=150,role='start');self.start.grid(row=0,column=1,padx=(0,8))
         self.start.bind('<Enter>',lambda event:self.after_idle(lambda:self._style_start(hover=True)),add='+')
         self.start.bind('<Leave>',lambda event:self.after_idle(self._style_start),add='+')
-        self.stop=ctk.CTkButton(footer,text=self.tr('cancel'),command=self._cancel,width=120,height=30,fg_color=T.BUTTON_BG,hover_color=T.BUTTON_HOVER,border_color=T.BORDER,border_width=T.BORDER_WIDTH,corner_radius=T.RADIUS_CONTROL,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,state='disabled');self.stop.grid_propagate(False);self.stop.grid(row=0,column=2)
+        self.stop=ui_widgets.CTkButton(footer,role="danger",text=self.tr('cancel'),command=self._cancel,width=120,height=30,fg_color=T.BUTTON_BG,hover_color=T.BUTTON_HOVER,border_color=T.BORDER,border_width=T.BORDER_WIDTH,corner_radius=T.RADIUS_CONTROL,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,state='disabled');self.stop.grid_propagate(False);self.stop.grid(row=0,column=2)
 
     def _style_start(self,hover=False):
         if not self.start.winfo_exists():return
