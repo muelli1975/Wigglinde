@@ -64,7 +64,7 @@ def _bind_entry_focus(root):
 class WigglindeApp(ctk.CTk):
     def __init__(self,app_dir=None):
         ctk.set_appearance_mode('dark');super().__init__()
-        ui.install(self)
+        ui.install(self, ctk_theme=ctk.ThemeManager.theme)
         _bind_entry_focus(self)
         self.withdraw()
         if sys.platform.startswith("linux"):
@@ -138,8 +138,8 @@ class WigglindeApp(ctk.CTk):
         return self._localize(ctk.CTkLabel(parent,text=self.tr(text) if text in TEXT else text,text_color=T.TEXT,font=(T.FONT_FAMILY,13),**kw),text)
     def _button(self,parent,text,command,**kw):
         b=ui_widgets.CTkButton(parent,text=self.tr(text) if text in TEXT else text,command=command,fg_color=T.BUTTON_BG,hover_color=T.BUTTON_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,border_width=T.BORDER_WIDTH,border_color=T.BORDER,corner_radius=T.RADIUS_CONTROL,height=30,**kw);b.grid_propagate(False);self.controls.append(b);return self._localize(b,text)
-    def _menu(self,parent,variable,values,command=None,width=140):
-        b=ui_widgets.CTkOptionMenu(parent,variable=variable,values=values,command=command,width=width,height=30,dynamic_resizing=False,fg_color=T.PANEL,button_color=T.PANEL_HOVER,button_hover_color=T.BORDER,dropdown_fg_color=T.BG_SOFT,dropdown_hover_color=T.PANEL_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,dropdown_text_color=T.TEXT);self.controls.append(b);return b
+    def _menu(self,parent,variable,values,command=None,width=140,*,lines=1):
+        b=ui_widgets.CTkOptionMenu(parent,variable=variable,values=values,command=command,width=width,height=30 if lines==1 else 48,lines=lines,dynamic_resizing=False,fg_color=T.PANEL,button_color=T.PANEL_HOVER,button_hover_color=T.BORDER,dropdown_fg_color=T.BG_SOFT,dropdown_hover_color=T.PANEL_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,dropdown_text_color=T.TEXT);self.controls.append(b);return b
     def _check(self,parent,text,var,command=None):
         b=ui_widgets.CTkCheckBox(parent,text=self.tr(text) if text in TEXT else text,variable=var,command=command,fg_color=T.GOLD,hover_color=T.GOLD_LIGHT,border_color=T.BORDER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,height=24);self.controls.append(b);return self._localize(b,text)
     def _entry(self,parent,var,width=140):
@@ -155,9 +155,8 @@ class WigglindeApp(ctk.CTk):
     def _build(self):
         self.title(f'Wigglinde – {__version__}')
         head=ctk.CTkFrame(self,fg_color='transparent');head.grid(row=0,column=0,sticky='ew',padx=22,pady=(12,9));head.grid_columnconfigure(0,weight=1)
-        ctk.CTkLabel(head,text='Wigglinde',font=(T.FONT_FAMILY,25,'bold'),text_color=T.GOLD_LIGHT).grid(row=0,column=0,sticky='w')
-        self._label(head,'version').grid(row=0,column=1,padx=(8,20))
-        self._menu(head,self.language,['Deutsch','English'],self._language_changed,96).grid(row=0,column=2)
+        ctk.CTkLabel(head,text='Wigglinde',font=(T.FONT_FAMILY,26,'bold'),text_color=T.GOLD_LIGHT).grid(row=0,column=0,sticky='w')
+        self._menu(head,self.language,['Deutsch','English'],self._language_changed,96).grid(row=0,column=1)
         f=self._panel(1)
         self.file_entry=self._path_row(f,0,'single',self.input_file,self._choose_file)
         self.folder_entry=self._path_row(f,1,'folder',self.input_folder,self._choose_folder)
@@ -183,7 +182,12 @@ class WigglindeApp(ctk.CTk):
         self._label(bar,'model').grid(row=0,column=0,padx=(0,8))
         self.model_menu=self._menu(bar,self.model_name,list(MODELS),self._save_quietly,width=180);self.model_menu.grid(row=0,column=1,sticky='w')
         self._label(bar,'device').grid(row=0,column=2,padx=(16,8))
-        self._menu(bar,self.device,list(self.adapters),width=270).grid(row=0,column=3,sticky='ew')
+        # Reserve the same row for every selection and both languages. Account
+        # for the arrow and insets even at the minimum device field width.
+        face = self.model_menu._text_label.cget('font')
+        widest = max(self.tk.call('font', 'measure', face, label) for label in self.adapters)
+        lines = 2 if widest > self.model_menu._apply_widget_scaling(270 - 30 - 10) else 1
+        self._menu(bar,self.device,list(self.adapters),width=270,lines=lines).grid(row=0,column=3,sticky='ew')
         self._label(bar,'renderer').grid(row=0,column=4,padx=(12,0))
         self.depth_check=self._check(f,'save_depth',self.save_depth,self._save_quietly)
         self.depth_check.grid(row=3,column=0,sticky='w',padx=12,pady=(0,9))

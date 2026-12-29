@@ -1,6 +1,6 @@
 # Wigglinde 1.2 · Entwicklungsstand
 
-Maßgeblich ist der [gemeinsame Gestaltungs- und Bedienstandard 0.5](https://github.com/muelli1975/StereoFine/blob/d6649a873bc6033926d60293cc300134f1c2545e/docs/Gestaltungs-und-Bedienstandard_0.5.md). Die Fassung vom 28. Dezember 2026 legt auch F1-Bedienhilfe, Fenstergrenzen, scrollbare Bereiche und lesbare Auswahlmarkierungen fest. Sie ergänzt die bisherigen projektspezifischen Vorgaben.
+Maßgeblich ist der [gemeinsame Gestaltungs- und Bedienstandard 0.7](https://github.com/muelli1975/StereoFine/blob/e38d26b98383f7e674fb3f55a7cd37105c1193f2/docs/Gestaltungs-und-Bedienstandard_0.7.md). Die Fassung mit Ergänzung vom 29. Dezember 2026 regelt Schriften, Programmtitel und Untertitel. Die Version steht im Hauptfenster nur in der Systemtitelleiste im Format „Programmname – Version“.
 
 ## Besonderheiten und Prüffälle
 
