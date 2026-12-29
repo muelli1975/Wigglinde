@@ -1,0 +1,142 @@
+name: Wigglinde 1.2 · Linux and macOS package tests
+'on':
+  push:
+    branches:
+    - development/1.2
+    paths:
+    - .github/workflows/unix-test.yml
+permissions:
+  contents: read
+  actions: read
+env:
+  OPENBLAS_NUM_THREADS: '1'
+  ORT_DISABLE_TELEMETRY: '1'
+jobs:
+  build:
+    if: contains(github.event.head_commit.message, '[unix-test]')
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - runner: ubuntu-22.04
+          label: Linux_x64
+        - runner: macos-15
+          label: macOS_AppleSilicon
+        - runner: macos-15-intel
+          label: macOS_Intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: 76ba74278c7581725060c6242300a97f8c16d229
+        persist-credentials: false
+    - uses: actions/setup-python@v5
+      with:
+        python-version: 3.12.10
+    - name: Verify the matching native runtime and bundled models
+      shell: bash
+      run: |-
+        python - "${{ matrix.label }}" <<'PYTHON'
+        import json, platform, subprocess, sys
+        from pathlib import Path
+        sys.path.insert(0,'tools')
+        import prepare_title_bar_release as pack
+        label=sys.argv[1]
+        system,arch,exe=pack.TARGETS[label]
+        assert (platform.system(),platform.machine())==(system,arch)
+        plan=json.loads(pack.PLAN.read_text())
+        assert plan['tag']=='v1.1' and plan['repository']=='muelli1975/Wigglinde'
+        release=json.loads(subprocess.check_output(['gh','api','repos/muelli1975/Wigglinde/releases/tags/v1.1']))
+        assert not release['draft'] and release['tag_name']==plan['tag']
+        name='Wigglinde_1.1_'+label+('.zip' if system=='Darwin' else '.tar.gz')
+        digest,=[a['digest'] for a in release['assets'] if a['name']==name]
+        assert digest.startswith('sha256:') and len(digest)==71
+        plan['assets'][name]=digest
+        pack.download(plan,name,system=='Darwin')
+        PYTHON
+      id: runtime
+      env:
+        GH_TOKEN: ${{ github.token }}
+    - name: Rebuild the application with the released dependencies
+      run: |
+        python -m pip install "pyinstaller==${{ steps.runtime.outputs.pyinstaller }}"
+        python -m PyInstaller --noconfirm --clean --distpath frozen --workpath build/title-bar TitleBarRelease.spec
+    - name: Test the repackaged native executable and real export
+      shell: bash
+      run: |-
+        set -euo pipefail
+        gui=()
+        if [[ "$RUNNER_OS" == Linux ]]; then
+          sudo apt-get update -qq && sudo apt-get install -y xvfb xauth python3-tk
+          gui=(xvfb-run -a -s "-screen 0 2560x1920x24")
+        fi
+        "${gui[@]}" python tests/test_app_dialogs.py
+        "${gui[@]}" python - "${{ matrix.label }}" <<'PYTHON'
+        import os,sys,subprocess,json,plistlib
+        sys.path.insert(0,'tools')
+        import prepare_title_bar_release as pack
+        label=sys.argv[1]
+        system,arch,exe=pack.TARGETS[label]
+        mac=system=='Darwin'
+        info=pack.APPLICATION/'build-info.json'
+        info.write_text(json.dumps(dict(json.loads(info.read_text()),version='1.2',test_build=True)))
+        os.environ['GITHUB_SHA']=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+        if mac:
+            p=pack.APPLICATION/'Wigglinde.app/Contents/Info.plist'
+            p.write_bytes(plistlib.dumps(dict(plistlib.loads(p.read_bytes()),CFBundleShortVersionString='1.2',CFBundleVersion='1.2')))
+        pack.repackage('Wigglinde_1.2_'+label+('.zip' if mac else '.tar.gz'),exe,mac)
+        PYTHON
+    - name: Collect the exact archive and record its checksum
+      shell: bash
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        packages=(title-bar-release/Wigglinde_1.2_*.zip title-bar-release/Wigglinde_1.2_*.tar.gz)
+        test "${#packages[@]}" -eq 1
+        archive="${packages[0]}"
+        test -s "$archive"
+        mkdir unix-test
+        ln "$archive" unix-test/
+        git rev-parse HEAD > unix-test/SOURCE.txt
+        (cd unix-test && shasum -a 256 "$(basename "$archive")" > SHA256SUMS.txt)
+        case "$RUNNER_OS-$RUNNER_ARCH" in
+          Linux-X64) target=linux ;;
+          macOS-ARM64) target=arm ;;
+          macOS-X64) target=intel ;;
+          *) exit 1 ;;
+        esac
+        echo "target=$target" >> "$GITHUB_OUTPUT"
+      id: package
+    - uses: actions/upload-artifact@v4
+      with:
+        name: Wigglinde-1.2-${{ runner.os }}-${{ runner.arch }}-Test
+        path: unix-test/
+        retention-days: 14
+        if-no-files-found: error
+        compression-level: 0
+    - name: Stage only the test archive
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@036a8de4efd77908fcf70d3ac021e97b9c765d59
+      id: stage
+      with:
+        mode: stage
+        app: Wigglinde
+        packages: unix-test
+        roots: unix-test
+    - name: Clear staging links before unpacking
+      shell: bash
+      run: rm -r unix-test
+    - name: Observe first launch and restart on the native desktop
+      uses: muelli1975/StereoFine/.github/actions/release-desktop@036a8de4efd77908fcf70d3ac021e97b9c765d59
+      with:
+        mode: native
+        app: Wigglinde
+        target: ${{ steps.package.outputs.target }}
+        sha256: ${{ steps.stage.outputs.sha256 }}
+    - uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: Wigglinde-1.2-${{ runner.os }}-${{ runner.arch }}-Desktop
+        path: desktop-evidence/
+        retention-days: 14
+        if-no-files-found: warn
