@@ -1,4 +1,4 @@
-name: Wigglinde 1.2 · Linux desktop recheck
+name: Wigglinde 1.2 · Linux and macOS desktop recheck
 'on':
   push:
     branches:
@@ -20,6 +20,10 @@ jobs:
         include:
         - runner: ubuntu-22.04
           label: Linux_x64
+        - runner: macos-15
+          label: macOS_AppleSilicon
+        - runner: macos-15-intel
+          label: macOS_Intel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
@@ -73,6 +77,7 @@ jobs:
         change("drawn(gui.stop,T.BUTTON_BG,T.BORDER,T.TEXT)","drawn(gui.stop,T.BUTTON_BG,'#7f3939',T.TEXT)")
         change("drawn(button,T.BUTTON_HOVER,T.BORDER,T.TEXT)","drawn(button,T.BUTTON_HOVER,T.GOLD,T.TEXT)")
         change('Secondary actions retain the neutral palette, including Cancel while busy.', 'Check secondary buttons separately from cancellation during processing.')
+        change("    event(gui.stop._canvas,'<Enter>')","    event(start._canvas,'<Leave>')\n    event(gui.stop._canvas,'<Enter>')")
         p.write_text(s)
         PYTHON
       shell: bash
