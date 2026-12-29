@@ -1,4 +1,4 @@
-name: Wigglinde 1.2 · Linux and macOS desktop recheck
+name: Wigglinde 1.2 · Apple Silicon desktop recheck
 'on':
   push:
     branches:
@@ -18,10 +18,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-        - runner: macos-15
+        - runner: macos-26
           label: macOS_AppleSilicon
-        - runner: macos-15-intel
-          label: macOS_Intel
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
