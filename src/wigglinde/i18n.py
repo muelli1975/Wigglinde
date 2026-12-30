@@ -2,6 +2,7 @@
 import re
 
 TEXT = {
+    'subtitle': ('Wiggle-Animationen aus Stereofotos', 'Wiggle animations from stereo photos'),
     'save_depth': ('Tiefenkarten zusätzlich speichern', 'Also save depth maps'),
     'diagnose': ('Tiefenberechnung testen', 'Test depth estimation'),
     'diagnosed': ('Tiefentest abgeschlossen.', 'Depth test completed.'),

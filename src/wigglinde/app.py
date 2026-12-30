@@ -154,9 +154,12 @@ class WigglindeApp(ctk.CTk):
         return entry
     def _build(self):
         self.title(f'Wigglinde – {__version__}')
-        head=ctk.CTkFrame(self,fg_color='transparent');head.grid(row=0,column=0,sticky='ew',padx=22,pady=(12,9));head.grid_columnconfigure(0,weight=1)
+        head=ctk.CTkFrame(self,fg_color='transparent');head.grid(row=0,column=0,sticky='ew',padx=22,pady=(12,9));head.grid_columnconfigure(1,weight=1)
         ctk.CTkLabel(head,text='Wigglinde',font=(T.FONT_FAMILY,26,'bold'),text_color=T.GOLD_LIGHT).grid(row=0,column=0,sticky='w')
-        self._menu(head,self.language,['Deutsch','English'],self._language_changed,96).grid(row=0,column=1)
+        subtitle = ctk.CTkLabel(head, text=self.tr('subtitle'), font=(T.FONT_FAMILY, 14),
+                               text_color=T.TEXT_MUTED)
+        self._localize(subtitle, 'subtitle').grid(row=0, column=1, sticky='w', padx=12, pady=(8, 0))
+        self._menu(head,self.language,['Deutsch','English'],self._language_changed,96).grid(row=0,column=2)
         f=self._panel(1)
         self.file_entry=self._path_row(f,0,'single',self.input_file,self._choose_file)
         self.folder_entry=self._path_row(f,1,'folder',self.input_folder,self._choose_folder)
