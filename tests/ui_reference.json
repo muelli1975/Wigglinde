@@ -1,0 +1,16 @@
+{
+  "app": "Wigglinde",
+  "run": 52816634500,
+  "exe_sha256": "2daee8ac227bd829059ed4c903f8481885b53442ef747f6a77f8a0fa58988a06",
+  "archive_sha256": "3abac2157f88a05ee7abc906e1fa8118ca8db39d75bc6d4d4f3fa377dc0387fe",
+  "seconds": [
+    1.141,
+    0.594,
+    0.641,
+    0.609,
+    0.64,
+    0.64
+  ],
+  "mode": "probe",
+  "workflow_commit": "0827cec222fd8cda276bfe5ff183fef15a854dd6"
+}
