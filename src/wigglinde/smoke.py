@@ -15,10 +15,13 @@ from .wiggle_export import ffmpeg_path
 def check_button_colors(gui):
     """Development regression: test drawn colors after real Tk hover callbacks."""
     def drawn(button,background,border,text):
-        for tag,color in [('inner_parts',background),('border_parts',border)]:
+        for tag,color in [('inner_parts',background),('border_parts',background)]:
             items=button._canvas.find_withtag(tag)
             assert items,tag
             assert {button._canvas.itemcget(item,'fill').lower() for item in items}=={color}
+        # The visible outline overlays the filled CTk canvas parts.
+        edge, = button._canvas.find_withtag('standard04')
+        assert button._canvas.itemcget(edge,'outline').lower()==border
         assert button._text_label.cget('fg').lower()==text
     def event(surface,sequence):
         surface.event_generate(sequence);gui.update()
@@ -38,16 +41,17 @@ def check_button_colors(gui):
     drawn(start,T.START_DISABLED_BG,T.START_DISABLED_BORDER,T.START_DISABLED_TEXT)
     event(start._text_label,'<Leave>');event(start._canvas,'<Enter>')
     drawn(start,T.START_DISABLED_BG,T.START_DISABLED_BORDER,T.START_DISABLED_TEXT)
-    event(gui.stop._canvas,'<Enter>');drawn(gui.stop,T.BUTTON_HOVER,T.BORDER,T.TEXT)
-    event(gui.stop._canvas,'<Leave>');drawn(gui.stop,T.BUTTON_BG,T.BORDER,T.TEXT)
+    event(start._canvas,'<Leave>')
+    event(gui.stop._canvas,'<Enter>');drawn(gui.stop,T.DANGER_HOVER,T.DANGER_HOVER,T.TEXT)
+    event(gui.stop._canvas,'<Leave>');drawn(gui.stop,T.BUTTON_BG,T.DANGER,T.TEXT)
     gui.running=False;gui._set_busy(False);gui.update()
     drawn(start,T.START_BG,T.START_BORDER,T.START_TEXT)
-    # Secondary actions retain the neutral palette, including Cancel while busy.
+    # Ordinary secondary actions have a gold outline on hover.
     for button in [c for c in gui.controls if isinstance(c,type(start)) and c is not start]+[gui.stop]:
         assert button.cget('fg_color')==T.BUTTON_BG and button.cget('border_color')==T.BORDER
         assert button.cget('hover_color')==T.BUTTON_HOVER
         if button.cget('state')=='normal':
-            event(button._canvas,'<Enter>');drawn(button,T.BUTTON_HOVER,T.BORDER,T.TEXT)
+            event(button._canvas,'<Enter>');drawn(button,T.BUTTON_HOVER,T.GOLD,T.TEXT)
             event(button._canvas,'<Leave>');drawn(button,T.BUTTON_BG,T.BORDER,T.TEXT)
 
 def check_gui_worker(gui,source,app_dir):

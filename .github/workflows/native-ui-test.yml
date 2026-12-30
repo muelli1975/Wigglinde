@@ -88,8 +88,9 @@ jobs:
       shell: bash
       run: |-
         set -euo pipefail
-        gui=()
+        gui=(env)
         if [[ $RUNNER_OS == Linux ]]; then gui=(xvfb-run -a -s "-screen 0 1920x1080x24"); fi
+        trap 'if [[ $? != 0 ]]; then tail -c 2600 output/*smoke.json || true; fi' EXIT
         "${gui[@]}" python - "$TARGET" <<'PYCODE'
         import sys,os
         sys.path.insert(0,'tools')
@@ -167,7 +168,7 @@ jobs:
         exit "$failed"
     - name: Exercise packaged controls and application functions
       shell: bash
-      run: "set -euo pipefail\ngui=()\nif [[ $RUNNER_OS == Linux ]]; then gui=(xvfb-run -a -s \"-screen 0 1920x1080x24\"); fi\ncp output/*smoke.json evidence/\npython -c 'import json,os;assert\
+      run: "set -euo pipefail\ngui=(env)\nif [[ $RUNNER_OS == Linux ]]; then gui=(xvfb-run -a -s \"-screen 0 1920x1080x24\"); fi\ncp output/*smoke.json evidence/\npython -c 'import json,os;assert\
         \ json.load(open(os.environ[\"ROOT_DIR\"]+\"/build-info.json\"))[\"commit\"]==os.environ[\"GITHUB_SHA\"]' "
       if: always() && env.EXE != ''
       timeout-minutes: 10
