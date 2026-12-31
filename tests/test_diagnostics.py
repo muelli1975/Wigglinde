@@ -88,7 +88,7 @@ class DiagnosticsTests(unittest.TestCase):
             try:
                 with self.assertRaises(ExportCancelled):processor.diagnose(path,WiggleOptions())
                 self.assertEqual(processor.last_diagnostics['status'],'cancelled')
-                self.assertEqual((Path(folder)/'logs/errors.log').stat().st_size,0)
+                self.assertFalse((Path(folder)/'logs/errors.log').exists())
             finally:processor.close()
 
     def test_native_memory_counters_are_plausible(self):
