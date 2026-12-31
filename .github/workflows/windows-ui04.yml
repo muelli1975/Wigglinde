@@ -6,6 +6,56 @@ name: Wigglinde 1.2 · Windows UI 0.5 test only
 permissions:
   contents: read
 jobs:
+  package-inventory:
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[inventory-test]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        persist-credentials: false
+        path: checks
+        repository: muelli1975/StereoFine
+        ref: 8b1fac1595ad251b73db374cc2c3ad3895f0abde
+        sparse-checkout-cone-mode: false
+        sparse-checkout: |
+          /tests/package_manifest.py
+          /tests/test_package_manifest.py
+          /tests/package_sources.py
+    - run: python3 checks/tests/test_package_manifest.py -v
+    - name: Identify both packages and download without starting the programs
+      id: files
+      env:
+        GH_TOKEN: ${{ github.token }}
+        NOTE: ${{ github.event.head_commit.message }}
+        PREDECESSOR: '{"version":"1.1","commit":"5087cc4bd3da36f8442be3a4e8eb0d2f4bc00a8c","files":[["Wigglinde_1.1_Windows_x64.zip","b639d1777f1d15425010b1b8f373271167dc88b6286e116d99c0d78f9ec04fc6"]]}'
+      run: python3 checks/tests/package_sources.py
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ steps.files.outputs.previous }}
+        path: old-code
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: '**/*.py'
+    - uses: actions/checkout@v4
+      with:
+        ref: ${{ steps.files.outputs.candidate }}
+        path: new-code
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: '**/*.py'
+    - run: python3 checks/tests/package_manifest.py inventory-spec.json
+    - uses: actions/upload-artifact@v4
+      with:
+        name: ${{ github.event.repository.name }}-Windows-inventory
+        path: inventory.json.gz
+        retention-days: 7
+        if-no-files-found: error
+        compression-level: 0
+
   offline-checks:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[contract-test]')
     runs-on: ubuntu-24.04
