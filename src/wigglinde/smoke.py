@@ -401,6 +401,24 @@ def run(app_dir,report_path):
             return [(w.winfo_rootx(),w.winfo_rooty(),w.winfo_width(),w.winfo_height()) for w in gui.controls]
         baseline=geometry_snapshot();device_before=gui.device.get()
         labels.append(check_label())
+        count = gui.cycles.get()
+        for target, invalid in [('GIF',''), (gui.tr('png'),'0'), ('AVIF','1.5')]:
+            gui.kind.set('MP4');gui._format_changed()
+            gui.cycles.set(invalid)
+            try:
+                gui._wiggle_options().validate()
+            except ValueError:
+                pass
+            else:
+                raise AssertionError('Invalid MP4 cycles accepted')
+            gui.kind.set(target);gui._format_changed()
+            assert gui.cycles_entry.cget('state')=='disabled'
+            options=gui._wiggle_options()
+            options.validate()
+            assert options.video_cycles==int(count)
+            stored=json.loads(gui.settings_path.read_text(encoding='utf-8'))['wiggle']
+            assert stored['format']==options.format and stored['video_cycles']==int(count)
+            gui.cycles.set(count)
         for kind in ['GIF',gui.tr('png'),'AVIF','MP4']:
             gui.kind.set(kind);gui._format_changed();gui._wiggle_options().validate()
             for device_label in [device_before,longest]:

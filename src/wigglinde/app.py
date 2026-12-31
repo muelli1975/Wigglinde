@@ -284,8 +284,14 @@ class WigglindeApp(ctk.CTk):
         try:
             self._capture_format(kind)
             duration=float(self.duration.get().replace(',','.'))
-            cycles=int(self.cycles.get())
         except ValueError:raise ValueError(self.tr('numbers')) from None
+        try:
+            cycles=int(self.cycles.get())
+        except ValueError:
+            if kind=='mp4':raise ValueError(self.tr('numbers')) from None
+            cycles=self.wiggle_options.video_cycles
+        if kind!='mp4' and cycles<1:
+            cycles=self.wiggle_options.video_cycles
         return replace(self.wiggle_options,format=kind,cycle_seconds=duration,
                        video_cycles=cycles,save_depth=self.save_depth.get())
     def _save(self):
