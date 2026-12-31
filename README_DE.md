@@ -43,8 +43,9 @@ ausschließlich CPU/Float32.
 
 Die Eingabe muss Full-SBS sein: das ungestauchte linke Halbbild links, das rechte
 rechts. Wigglinde justiert nicht, tauscht keine Ansichten, beschneidet nicht und
-ändert die Scheinfensterlage nicht. Unterstützt werden JPEG, PNG, TIFF und BMP
-mit deckenden RGB-/Graustufenpixeln und 8 Bit pro Kanal. EXIF-Ausrichtung und
+ändert die Scheinfensterlage nicht. Unterstützt werden JPEG, PNG, TIFF, BMP, WebP und AVIF als Einzelbild.
+PNG und TIFF mit 16 Bit werden für das Modell in eine 8-Bit-Arbeitskopie überführt.
+Transparente Flächen erhalten einen weißen Hintergrund. EXIF-Ausrichtung und
 eingebettete Farbprofile werden berücksichtigt.
 
 Beim ersten Start gelten **LAS2-H, MP4, 720p, 30 fps, zwei Sekunden pro Zyklus und CPU**.

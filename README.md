@@ -42,8 +42,8 @@ or `aplay` when installed. Linux and macOS use CPU/Float32 only.
 
 Input must be Full-SBS: the normal-width left half followed by the right half.
 Wigglinde does not align images, swap views, crop the source or adjust convergence.
-Supported formats are JPEG, PNG, TIFF and BMP with opaque 8-bit RGB or grayscale
-pixels. EXIF orientation and embedded colour profiles are respected.
+Still images can be JPEG, PNG, TIFF, BMP, WebP or AVIF. The model uses an 8-bit
+working copy of 16-bit PNG and TIFF sources. Transparency is composited on white. EXIF orientation and embedded colour profiles are respected.
 
 First-launch defaults: **LAS2-H, MP4, 720p, 30 fps, two-second cycle and CPU**.
 Smaller inputs are not enlarged. Aspect ratio and full image borders are preserved;

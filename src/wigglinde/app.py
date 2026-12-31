@@ -254,7 +254,7 @@ class WigglindeApp(ctk.CTk):
         finally:self.changing_input=False
         self.files=[];self._set_status('ready');self._dependencies()
     def _choose_file(self):
-        path=filedialog.askopenfilename(parent=self,title=self.tr('file_dialog'),initialdir=self.settings.get('input_directory',str(Path.home())),filetypes=[(self.tr('images'),'*.jpg *.jpeg *.png *.tif *.tiff *.bmp *.webp')])
+        path=filedialog.askopenfilename(parent=self,title=self.tr('file_dialog'),initialdir=self.settings.get('input_directory',str(Path.home())),filetypes=[(self.tr('images'),'*.jpg *.jpeg *.png *.tif *.tiff *.bmp *.webp *.avif')])
         if path:self.settings['input_directory']=str(Path(path).parent);self.input_file.set(path);self._save_quietly()
     def _choose_folder(self):
         folder=filedialog.askdirectory(parent=self,title=self.tr('folder_dialog'),initialdir=self.settings.get('input_directory',str(Path.home())))

@@ -102,8 +102,8 @@ class GeometryTests(unittest.TestCase):
             self.assertEqual(path.read_bytes(), original)
             high_depth = Path(temp) / "sixteen_bit.png"
             Image.fromarray(np.full((8, 24), 65535, np.uint16)).save(high_depth)
-            with self.assertRaisesRegex(ValueError, "8-Bit"):
-                load_sbs(high_depth)
+            high_left, high_right = load_sbs(high_depth)
+            self.assertTrue(np.all(high_left == 255) and np.all(high_right == 255))
 
     def test_lenticular_views_are_uniform(self):
         np.testing.assert_allclose(lenticular_positions(5), [0, 0.25, 0.5, 0.75, 1])

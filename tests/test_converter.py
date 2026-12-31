@@ -33,10 +33,17 @@ class ConverterInputTests(unittest.TestCase):
             files=collect_files(root,[root/'output'])
             self.assertEqual(files,[(root/'direct.jpg').resolve()])
 
-    def test_high_bit_depth_is_not_silently_reduced(self):
+    def test_16_bit_working_copy_has_full_range_and_preserves_input(self):
         with TemporaryDirectory() as folder:
-            path=Path(folder)/'16bit.png';Image.fromarray(np.full((20,80),3000,np.uint16)).save(path)
-            with self.assertRaises(ValueError):read_pair(path,WiggleOptions())
+            for ext in (".png", ".tif"):
+                path = Path(folder) / ("16bit" + ext)
+                ramp = np.arange(65536, dtype=np.uint16).reshape(128, 512)
+                Image.fromarray(ramp).save(path)
+                before = path.read_bytes()
+                views, _, _ = read_pair(path, WiggleOptions())
+                decoded = np.concatenate(views, axis=1)
+                np.testing.assert_array_equal(decoded[:, :, 0], np.rint(ramp / 257).astype(np.uint8))
+                self.assertEqual(path.read_bytes(), before)
 
     def test_rvs_json_contains_utf8_paths_without_unsupported_escapes(self):
         import json

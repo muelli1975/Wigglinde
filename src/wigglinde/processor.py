@@ -1,12 +1,12 @@
 """Full-SBS -> selected LAS2 -> RVS CPU. Diagnostics use the same depth calculation."""
 from pathlib import Path
-import io,tempfile,time,threading,os,sys
+import tempfile,time,threading,os,sys
 from contextlib import contextmanager
 import numpy as np
-from PIL import Image,ImageCms,ImageOps
+from PIL import Image
 from .diagnostics import LocalLogs,RunTrace
 from .export_options import camera_weight
-from .stereo import StereoScene
+from .stereo import StereoScene, working_rgb
 from .las2 import LiteAnyStereo
 from .igev import IGEVMiddlebury
 from .models import DEFAULT_MODEL,MODELS,model_path,model_iterations,model_precision,model_family,model_suffix
@@ -14,7 +14,7 @@ from .rvs import RVSRenderer
 from .depth_export import save_depth_maps
 from .wiggle_export import export_wiggle,check_cancelled
 
-EXTENSIONS={'.jpg','.jpeg','.png','.tif','.tiff','.bmp','.webp'}
+EXTENSIONS={'.jpg','.jpeg','.png','.tif','.tiff','.bmp','.webp','.avif'}
 
 @contextmanager
 def temporary_workspace(root):
@@ -29,14 +29,7 @@ def temporary_workspace(root):
 
 def read_pair(path,options):
     with Image.open(path) as source:
-        bits=getattr(source,'tag_v2',{}).get(258,(8,));bits=(bits,) if isinstance(bits,int) else bits
-        high_depth=any(value>8 for value in bits) or any('16' in str(tile.args) for tile in source.tile)
-        if source.mode not in ('RGB','L','P','1') or 'transparency' in source.info or high_depth:
-            raise ValueError('Wigglinde benötigt deckende RGB-/Graustufenbilder mit 8 Bit pro Kanal.')
-        image=ImageOps.exif_transpose(source).convert('RGB')
-        profile=source.info.get('icc_profile')
-        if profile:
-            image=ImageCms.profileToProfile(image,ImageCms.ImageCmsProfile(io.BytesIO(profile)),ImageCms.createProfile('sRGB'),outputMode='RGB')
+        image=working_rgb(source)
         w,h=image.size
         if w%2:raise ValueError('Das SBS-Bild muss zwei gleich breite Halbbilder enthalten.')
         eyes=[image.crop((0,0,w//2,h)),image.crop((w//2,0,w,h))]
@@ -80,7 +73,7 @@ class Processor:
             with trace.stage('prepare'):(left,right),original,size=read_pair(path,options)
             offset=min(128,max(1,round(64*size[0]/960)))
             trace.data.update(source_eye_size=original,processing_size=size,matching_offset=offset,
-                matching_offset_policy='wigglinde_width_scaled_v1',rvs_color_encoding='sRGB_normalized_no_linearization')
+                working_rgb_bits=8,matching_offset_policy='wigglinde_width_scaled_v1',rvs_color_encoding='sRGB_normalized_no_linearization')
             trace.event('prepared',processing_size=size,matching_offset=offset)
             if self.model is None:
                 progress(self.model_name+' laden',0.)

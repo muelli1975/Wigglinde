@@ -11,17 +11,34 @@ import numpy as np
 from PIL import Image, ImageOps
 
 
+def working_rgb(source):
+    """Use one sRGB conversion for diagnosis and inference, without changing geometry."""
+    from PIL import ImageCms
+    import io
+    if getattr(source, "n_frames", 1) != 1:
+        raise ValueError("Ein Einzelbild wählen. / Select a still image.")
+    profile = source.info.get("icc_profile")
+    image = ImageOps.exif_transpose(source)
+    if image.mode.startswith("I;16"):
+        image = image.convert("I").point(lambda v: v * (1.0 / 257) + 0.5).convert("L")
+    if image.mode not in ("RGB", "RGBA", "L", "LA", "P", "1"):
+        raise ValueError("RGB oder Graustufen erforderlich. / RGB or grayscale required.")
+    # RGB16 PNG/TIFF samples are decoded by Pillow using their high bytes.
+    if "A" in image.getbands() or "transparency" in image.info:
+        rgba = image.convert("RGBA")
+        image = Image.new("RGB", rgba.size, "white")
+        image.paste(rgba, mask=rgba.getchannel("A"))
+    else:
+        image = image.convert("RGB")
+    if profile:
+        image = ImageCms.profileToProfile(image, ImageCms.ImageCmsProfile(io.BytesIO(profile)),
+                                          ImageCms.createProfile("sRGB"), outputMode="RGB")
+    return image
+
+
 def load_sbs(path, layout="full-sbs", swap=False):
     with Image.open(path) as source:
-        bits = getattr(source, "tag_v2", {}).get(258, (8,))
-        bits = (bits,) if isinstance(bits, int) else bits
-        high_bit_depth = any(value > 8 for value in bits)
-        high_bit_depth |= any("16" in str(tile.args) for tile in source.tile)
-        if source.mode not in ("RGB", "L", "P", "1") or high_bit_depth or "transparency" in source.info:
-            raise ValueError("Dieser Diagnoseprototyp unterstützt nur deckende 8-Bit-RGB-/Graustufenbilder; "
-                             "keine automatische Reduktion von Farbtiefe oder Transparenz.")
-        oriented = ImageOps.exif_transpose(source)
-        image = oriented.convert("RGB")
+        image = working_rgb(source)
         width, height = image.size
         if width % 2 or width < 4:
             raise ValueError("SBS-Bild benötigt zwei gleich breite Halbbilder.")
