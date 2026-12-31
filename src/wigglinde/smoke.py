@@ -331,7 +331,18 @@ def run(app_dir,report_path):
     gui.kind.set('MP4');gui._format_changed()
     assert (gui.size.get(),gui.fps.get(),gui.cycles.get())==('1080','60','1')
     gui.size.set('2160');gui.fps.set('60');gui.duration.set('3');gui.model_name.set('IGEV++ Middlebury');gui._save();gui.destroy()
-    gui=WigglindeApp(app_dir);gui.update()
+    # Exercise the actual preallocation at construction. Only the displayed
+    # list gets an extra entry, never submit that entry to a worker.
+    from . import app as app_module
+    enumerate_devices=app_module.graphics_adapters
+    hardware=enumerate_devices()
+    layout_device=(99,"NVIDIA GeForce RTX 4070 Ti SUPER")
+    try:
+        app_module.graphics_adapters=lambda:hardware+[layout_device]
+        gui=WigglindeApp(app_dir)
+    finally:
+        app_module.graphics_adapters=enumerate_devices
+    gui.update()
     assert gui.save_depth.get() and gui._wiggle_options().save_depth
     assert gui.model_name.get()=='IGEV++ Middlebury'
     assert gui._wiggle_options().video_height==2160 and gui._wiggle_options().video_fps==60
@@ -344,7 +355,30 @@ def run(app_dir,report_path):
     assert (gui.size.get(),gui.fps.get())==('1080','60')
     gui.kind.set('MP4');gui._format_changed()
     gui.input_file.set(str(source));gui.update()
-    adapters=list(gui.adapters)
+    adapters=[name for name,idx in gui.adapters.items() if idx!=layout_device[0]]
+    menu,=[w for w in gui.controls if getattr(w,"_variable",None) is gui.device]
+    label=menu._text_label
+    longest=max(gui.adapters,key=lambda name:gui.tk.call("font","measure",label.cget("font"),name))
+    def check_label():
+        import tkinter as tk
+        original=gui.device.get()
+        try:
+            gui.device.set(longest)
+            gui.update()
+            assert label.winfo_viewable() and label.cget('text')==longest
+            natural=tk.Label(gui,text=longest,font=label.cget("font"),wraplength=label.cget("wraplength"),
+                             borderwidth=0,padx=0,pady=0,highlightthickness=0)
+            try:
+                actual=label.winfo_width(),label.winfo_height()
+                needed=natural.winfo_reqwidth(),natural.winfo_reqheight()
+                assert all(a>=n for a,n in zip(actual,needed)),(longest,actual,needed)
+                return dict(language=gui.locale,text=longest,actual=actual,needed=needed)
+            finally:
+                natural.destroy()
+        finally:
+            gui.device.set(original)
+            gui.update()
+    labels=[]
     sound=Path(app_dir)/'assets/ready.wav'
     assert hashlib.sha1(b'blob '+str(sound.stat().st_size).encode()+b'\0'+sound.read_bytes()).hexdigest()=='260fb0d49982873a13dabd750b997448acb675ca'
     for language in ['English','Deutsch']:
@@ -353,10 +387,10 @@ def run(app_dir,report_path):
         def geometry_snapshot():
             return [(w.winfo_rootx(),w.winfo_rooty(),w.winfo_width(),w.winfo_height()) for w in gui.controls]
         baseline=geometry_snapshot();device_before=gui.device.get()
+        labels.append(check_label())
         for kind in ['GIF',gui.tr('png'),'AVIF','MP4']:
             gui.kind.set(kind);gui._format_changed();gui._wiggle_options().validate()
-            # A long label exercises layout only; it does not probe a device.
-            for device_label in [device_before,'GPU 0: '+('Long adapter name '*6)]:
+            for device_label in [device_before,longest]:
                 gui.device.set(device_label);gui.update()
                 assert geometry_snapshot()==baseline
             # Restore the real selection before format changes persist settings.
@@ -367,6 +401,7 @@ def run(app_dir,report_path):
         gui.device.set(device_before)
     for scaling in (1.,1.25,1.5):
         ctk.set_widget_scaling(scaling);ctk.set_window_scaling(scaling);gui.update()
+        labels.append(dict(check_label(),scaling=scaling))
         for control in gui.controls+[gui.stop]:
             assert control.winfo_rootx()>=gui.winfo_rootx()
             assert control.winfo_rootx()+control.winfo_width()<=gui.winfo_rootx()+gui.winfo_width()
@@ -424,4 +459,4 @@ def run(app_dir,report_path):
                 np.testing.assert_allclose(gpu,cpu,rtol=.01,atol=.1)
                 directml.append(dict(model=label,status='passed',precision=model.precision,providers=model.session.get_providers(),max_difference_px=float(diff.max()),mean_difference_px=float(diff.mean()),within_h_numerical_tolerance=bool(np.all(diff<=.1+.01*np.abs(cpu))),seconds=time.monotonic()-begin,hardware_speed_not_validated=True))
                 del model,reference
-    report_path.write_text(json.dumps(dict(status='passed',gui_worker=worker_check,keyboard=keyboard_check,model_names_separate=True,depth_model_metadata=True,formats=results,model_checks=model_checks,model_metadata=model_metadata,depth_diagnosis=diagnosis,native_memory_probe=memory_probe,model_session_reused=True,source_unchanged=True,gui_started=True,bilingual_gui=True,stable_control_geometry=True,button_colors=True,adapters=adapters,original_sound=True,original_icon=True,mixed_model_bundled=mixed_meta is not None,mixed_model_sha256=mixed_meta['onnx_sha256'] if mixed_meta else None,directml=directml),indent=2,ensure_ascii=False),encoding='utf-8')
+    report_path.write_text(json.dumps(dict(status='passed',gui_worker=worker_check,keyboard=keyboard_check,model_names_separate=True,depth_model_metadata=True,formats=results,model_checks=model_checks,model_metadata=model_metadata,depth_diagnosis=diagnosis,native_memory_probe=memory_probe,model_session_reused=True,source_unchanged=True,gui_started=True,bilingual_gui=True,stable_control_geometry=True,button_colors=True,adapters=adapters,device_layout=labels,original_sound=True,original_icon=True,mixed_model_bundled=mixed_meta is not None,mixed_model_sha256=mixed_meta['onnx_sha256'] if mixed_meta else None,directml=directml),indent=2,ensure_ascii=False),encoding='utf-8')
