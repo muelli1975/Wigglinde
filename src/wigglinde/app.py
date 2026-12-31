@@ -133,6 +133,13 @@ class WigglindeApp(ctk.CTk):
             self.attributes("-alpha", 1.0)
 
     def tr(self,key,**values):return tr(self.locale,key,**values)
+    def _set_scaling(self, new_widget_scaling, new_window_scaling):
+        previous = self._get_window_scaling()
+        super()._set_scaling(new_widget_scaling, new_window_scaling)
+        if sys.platform == 'win32' and previous != new_window_scaling:
+            from .window_fit import fit_after_scale
+            self.after_idle(fit_after_scale, self, new_window_scaling, (780, 600))
+
     def _localize(self,widget,key):
         if key in TEXT:self.localized.append((widget,key))
         return widget
