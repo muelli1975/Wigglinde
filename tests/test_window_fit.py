@@ -1,6 +1,6 @@
 import unittest
 
-from wigglinde.window_fit import fit_after_scale, fit_rect
+from wigglinde.window_fit import fit_after_scale, fit_rect, remember_geometry
 
 
 class ScaleFitTest(unittest.TestCase):
@@ -67,7 +67,16 @@ class ScaleFitTest(unittest.TestCase):
         self.assertEqual(restored, (-1360, 170, 836, 689))
 
         # A subsequent user move must replace the old anchor.
+        remember_geometry(window, 2, (-1450, 140), (820, 650))
         moved = scaled(1.5, (-1920, 0, 0, 1020), (22, 55), (-1450, 140, 1252, 1030))
         self.assertEqual(moved, (-1450, 1, 1252, 1019))
         restored = scaled(1, (-1920, 0, 0, 1040), (16, 39), (-1450, 1, 836, 682))
         self.assertEqual(restored, (-1450, 140, 836, 689))
+
+        # Windows may have already enlarged the client before CTk rescales it.
+        doubled = scaled(1.25, (-1920, 0, 0, 1030), (18, 45), (-1450, 140, 1299, 1057))
+        self.assertEqual(doubled, (-1450, 140, 1043, 857))
+        # On another monitor use the new origin but keep the logical size.
+        user.MonitorFromWindow.return_value = 5
+        other = scaled(1, (0, 0, 1920, 1040), (16, 39), (72, 50, 1180, 922))
+        self.assertEqual(other, (72, 50, 836, 689))
