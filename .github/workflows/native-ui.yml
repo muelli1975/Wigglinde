@@ -171,3 +171,9 @@ jobs:
         retention-days: 1
         compression-level: 0
       if: always() && env.EXE != ''
+    - name: Compare packaged files, installed sizes and notices
+      if: contains(github.event.head_commit.message, '[contents-test]')
+      uses: muelli1975/StereoFine/.github/actions/package-inventory@904681470d8841a0b576007131139d88632d6fcf
+      with:
+        platform: ${{ matrix.label }}
+        archive: 'dist/Wigglinde_1.2_${{ matrix.label }}.*'

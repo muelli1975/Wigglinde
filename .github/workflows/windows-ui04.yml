@@ -19,7 +19,7 @@ jobs:
         persist-credentials: false
         path: checks
         repository: muelli1975/StereoFine
-        ref: 8b1fac1595ad251b73db374cc2c3ad3895f0abde
+        ref: 904681470d8841a0b576007131139d88632d6fcf
         sparse-checkout-cone-mode: false
         sparse-checkout: |
           /tests/package_manifest.py
@@ -146,3 +146,10 @@ jobs:
         retention-days: 14
         compression-level: 0
       if: always()
+    - name: Compare packaged files, installed sizes and notices
+      if: env.BUILD_MODE == 'regular' && contains(github.event.head_commit.message, '[contents-test]')
+      uses: muelli1975/StereoFine/.github/actions/package-inventory@904681470d8841a0b576007131139d88632d6fcf
+      with:
+        platform: Windows_x64
+        archive: 'ui-package/*.zip'
+
