@@ -80,3 +80,43 @@ class ScaleFitTest(unittest.TestCase):
         user.MonitorFromWindow.return_value = 5
         other = scaled(1, (0, 0, 1920, 1040), (16, 39), (72, 50, 1180, 922))
         self.assertEqual(other, (72, 50, 836, 689))
+
+    def test_ignore_geometry_while_windows_and_toolkit_dpi_disagree(self):
+        import ctypes
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from wigglinde.window_fit import track_normal_window
+
+        user = Mock()
+        user.GetAncestor.return_value = 1
+        user.MonitorFromWindow.return_value = 2
+        window = Mock(_fit_before_scale=None, _fit_pending=False)
+        window.winfo_id.return_value = 3
+        window._get_window_scaling.return_value = 1.0
+        window.state.return_value = "normal"
+
+        def read_outer(_, ptr):
+            ptr._obj.left, ptr._obj.top = 550, 171
+            return True
+
+        def read_client(_, ptr):
+            ptr._obj.right, ptr._obj.bottom = 820, 650
+            return True
+
+        user.GetWindowRect.side_effect = read_outer
+        user.GetClientRect.side_effect = read_client
+        with patch.object(ctypes, "WinDLL", return_value=user, create=True):
+            track_normal_window(window)
+        capture = window.bind.call_args.args[1]
+        event = SimpleNamespace(widget=window)
+        user.GetDpiForWindow.return_value = 96
+        capture(event)
+        self.assertEqual(window._fit_before_scale[3:], ((550, 171), (820, 650)))
+        user.GetDpiForWindow.return_value = 120
+        capture(event)
+        window._get_window_scaling.return_value = 1.25
+        window._fit_pending = True
+        capture(event)
+        window._fit_pending = False
+        capture(SimpleNamespace(widget=object()))
+        user.GetWindowRect.assert_called_once()
