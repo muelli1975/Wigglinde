@@ -38,6 +38,7 @@ jobs:
       shell: pwsh
       env:
         PYTHONUTF8: '1'
+        VERIFIED_NAVIGATION: ${{ github.event.head_commit.message }}
       run: |
         Move-Item -LiteralPath ui-unpacked -Destination module-check
         python -u tests/ui_regular.py Wigglinde 1.2

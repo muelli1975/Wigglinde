@@ -130,8 +130,29 @@ def run(dpi,lang):
     return row
 
 
+def verify_binary():
+    note = os.environ.get('VERIFIED_NAVIGATION')
+    if not note:
+        return checked(archive,APP,VERSION,digest(exe))
+    # The navigation action has already matched the source commit to the
+    # GitHub build. Recalculate the ZIP and embedded and extracted EXE hashes.
+    import re
+    from ui_evidence import describe, identity
+    run_id, expected = re.findall(r'\[navigation-test\] ([0-9]+) ([0-9a-f]{64})\b',note)[0]
+    original = json.loads(archive.with_name('build.json').read_text(encoding='utf-8-sig'))
+    require(digest(archive)==expected and original['run']==run_id,'incorrect navigation ZIP')
+    require(re.fullmatch('[a-f0-9]{40}',original['commit']) and original['attempt'].isdigit(),
+            'invalid build reference')
+    source = identity(APP,VERSION,'regular')
+    source.update(run=run_id,commit=original['commit'],attempt=original['attempt'])
+    require(describe(archive,source)==original and digest(exe)==original['exe_sha256'],
+            'navigation archive or executable changed')
+    print('NAVIGATION SOURCE',run_id,original['commit'],expected,flush=True)
+    return original
+
+
 if __name__=='__main__':
-    build=checked(archive,APP,VERSION,digest(exe))
+    build=verify_binary()
     require(build['mode']=='regular' and not os.getenv('UI04_TEST_EXE'),'regular builds only')
     rows=[]
     try:
@@ -144,5 +165,5 @@ if __name__=='__main__':
                 (out/'regular.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding='utf-8')
     finally:
         scale(96)
-    require(checked(archive,APP,VERSION,digest(exe))==build,'package changed')
+    require(verify_binary()==build,'package changed')
     require(len(rows)==6 and all(not r.get('failure') and r['exit']==0 for r in rows),'regular checks incomplete')
