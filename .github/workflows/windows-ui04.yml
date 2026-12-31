@@ -67,6 +67,15 @@ jobs:
       run: python checks/tests/package_sources.py
     - name: Check digests and measure both applications on the same desktop
       run: python checks/tests/desktop_costs.py
+    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      with:
+        path: candidate-tests
+        persist-credentials: false
+        sparse-checkout-cone-mode: false
+        sparse-checkout: /tests/compare_package_outputs.py
+    - name: Compare exported frames and depth metadata from both regular EXEs
+      timeout-minutes: 18
+      run: python -I -B -u candidate-tests/tests/compare_package_outputs.py
     - uses: actions/upload-artifact@v4
       if: always() && hashFiles('desktop-costs.json') != ''
       with:
