@@ -10,7 +10,7 @@ ADAPTER = ROOT / "src/wigglinde"
 
 class StandardTests(unittest.TestCase):
     def test_pinned_adapters(self):
-        for name, digest in {'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': '94bfd81867140774d7789874e88884ce2ceb05a0cace88668da8844c46ef66ff'}.items():
+        for name, digest in {'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': '1bac836983450d6c217bd439b20567ae4789064faeec508d91e86037b9190d5a'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -226,4 +226,13 @@ class StandardTests(unittest.TestCase):
         check.event_generate("<KeyRelease-space>")
         root.update()
         self.assertEqual(check.get(), 1)
+        menu = controls.CTkOptionMenu(root, lines=2, height=48, width=200,
+                                      values=["CPU", "GPU 0: Example graphics adapter"])
+        menu.pack()
+        root.update()
+        for width in (240, 160, 240):
+            menu.configure(width=width)
+            root.update()
+            face = menu._text_label
+            self.assertEqual(face.winfo_pixels(face.cget("wraplength")), face.winfo_width()-6)
         self.assertFalse(errors, errors)

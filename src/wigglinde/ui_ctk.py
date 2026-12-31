@@ -126,7 +126,7 @@ class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
 
     def _wrap(self, event):
         limit = max(1, event.width - 6)
-        if int(self._text_label.cget("wraplength")) != limit:
+        if self._text_label.winfo_pixels(self._text_label.cget("wraplength")) != limit:
             self._text_label.configure(wraplength=limit)
 
     def _paint(self):

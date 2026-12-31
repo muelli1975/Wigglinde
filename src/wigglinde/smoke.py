@@ -280,7 +280,12 @@ def run(app_dir,report_path):
             model_checks.append(dict(model=label,status='passed',iterations=result['iterations'],depth_seconds=result['depth_seconds'],session_reused=True))
         finally:alternate.close()
     # GUI startup and selected controls, on the actual packaged Tk runtime.
-    from .app import WigglindeApp,screen_work_area
+    from .app import WigglindeApp as MainApp,screen_work_area
+    callback_errors=[]
+    class WigglindeApp(MainApp):
+        def report_callback_exception(self,*exc):
+            import traceback
+            callback_errors.append("".join(traceback.format_exception(*exc)))
     (Path(app_dir)/'settings.json').write_text(json.dumps(dict(model='obsolete',layout='Half-SBS',iterations=8,renderer='opengl')),encoding='utf-8')
     gui=WigglindeApp(app_dir);gui.update()
     assert gui._wiggle_options().video_height==720 and gui.device.get()=='CPU'
@@ -365,11 +370,13 @@ def run(app_dir,report_path):
         try:
             gui.device.set(longest)
             gui.update()
+            assert not callback_errors,callback_errors
             assert label.winfo_viewable() and label.cget('text')==longest
             natural=tk.Label(gui,text=longest,font=label.cget("font"),wraplength=label.cget("wraplength"),
                              borderwidth=0,padx=0,pady=0,highlightthickness=0)
             try:
-                actual=label.winfo_width(),label.winfo_height()
+                border=sum(label.winfo_pixels(label.cget(k)) for k in ("borderwidth","highlightthickness"))
+                actual=label.winfo_width()-2*border,label.winfo_height()-2*border
                 needed=natural.winfo_reqwidth(),natural.winfo_reqheight()
                 assert all(a>=n for a,n in zip(actual,needed)),(longest,actual,needed)
                 return dict(language=gui.locale,text=longest,actual=actual,needed=needed)
@@ -417,6 +424,7 @@ def run(app_dir,report_path):
     worker_check=check_gui_worker(gui,source,app_dir)
     keyboard_check=check_keyboard_jobs(gui,source,work)
     gui.destroy()
+    assert not callback_errors,callback_errors
     with MemorySampler(0) as counters:counters.sample('native_counter_probe')
     memory_probe=counters.report()
     # Explicit development probe, including WARP on a hosted runner if available.
