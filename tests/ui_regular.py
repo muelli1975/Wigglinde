@@ -8,12 +8,12 @@ from PIL import ImageChops
 
 # Client-relative button rectangles from a separate geometry check at 1920x1080.
 # Reject unexpected layouts, wrong hits and mismatched dialog titles.
-CASES = {(96, 'de'): [[820, 650], {'Auswählen': [680, 65, 110, 30]}],
- (96, 'en'): [[820, 650], {'Choose': [680, 65, 110, 30]}],
- (120, 'de'): [[1025, 812], {'Auswählen': [849, 81, 138, 38]}],
- (120, 'en'): [[1025, 812], {'Choose': [849, 81, 138, 38]}],
- (144, 'de'): [[1230, 936], {'Auswählen': [1020, 98, 165, 45]}],
- (144, 'en'): [[1230, 936], {'Choose': [1020, 98, 165, 45]}]}
+CASES = {(96, 'de'): {'Auswählen': [680, 65, 110, 30]},
+ (96, 'en'): {'Choose': [680, 65, 110, 30]},
+ (120, 'de'): {'Auswählen': [849, 81, 138, 38]},
+ (120, 'en'): {'Choose': [849, 81, 138, 38]},
+ (144, 'de'): {'Auswählen': [1020, 98, 165, 45]},
+ (144, 'en'): {'Choose': [1020, 98, 165, 45]}}
 PICKER = {'DepthTricia': ('Einzelbild auswählen','Choose a single image'),
           'Wigglinde': ('SBS-Bild auswählen','Choose SBS image')}
 
@@ -41,10 +41,20 @@ def interact(row, proc, name):
     require(u.SystemParametersInfoW(48,0,c.byref(work),0),'work area')
     require(u.GetClientRect(h,c.byref(cr)) and u.ClientToScreen(h,c.byref(origin)),'client')
     screen = [work.left,work.top,work.right,work.bottom]
-    size, buttons = CASES[dpi,lang]
+    # Window height depends on the available desktop above the taskbar.
+    ratio = dpi/96
+    size = [round(820*ratio),round(min(650,max(600,int((work.bottom-work.top-72)/ratio)))*ratio)]
+    buttons = CASES[dpi,lang]
+    if os.getenv('VERIFIED_NAVIGATION'):
+        measured = json.loads(Path(f"picker-{dpi}-{lang}.json").read_text(encoding="utf8"))
+        require(measured["digest"]==sha and measured["client"]==size,"picker package or client")
+        require(measured["label"] in buttons and measured["rect"]==buttons[measured["label"]],
+                f"picker moved: {measured}")
+        buttons = {measured["label"]:measured["rect"]}
+    print("PICKER AREA",dpi,lang,screen,size,[cr.right,cr.bottom],buttons,flush=True)
     row.update(frame=box(h), client=[cr.right,cr.bottom], dialogs=[])
     require(monitor(h)==u.GetDpiForWindow(h)==dpi and inside(row['frame'],screen),'incorrect DPI or frame')
-    require(row['client']==size and focused(h),f'expected {size} and foreground')
+    require(row['client']==size and focused(h),f'expected {size} and foreground, actual {row}')
     capture(name+'-initial',row['frame'])
     expected = required_dialogs(APP,lang)
     if APP in HELP:

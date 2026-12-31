@@ -38,6 +38,14 @@ def check(folder, dpi, lang):
             return path
         empty = walk("empty",root.file_entry._entry)
         assert all(w not in empty for w in (root.start,root.stop,root.diagnose_button,root.own_entry._entry))
+        picker, = root.file_entry.master.grid_slaves(row=0,column=2)
+        visible(picker)
+        assert picker.cget("text")==root.tr("choose")
+        rect = [picker.winfo_rootx()-root.winfo_rootx(),picker.winfo_rooty()-root.winfo_rooty(),
+                picker.winfo_width(),picker.winfo_height()]
+        Path("picker-"+prefix+".json").write_text(json.dumps(dict(
+            digest=build["exe_sha256"], client=[root.winfo_width(),root.winfo_height()],
+            label=picker.cget("text"), rect=rect)),encoding="utf8")
         root.input_file.set(str(folder/"missing.png"))
         settle(root,.12)
         first = root.start
