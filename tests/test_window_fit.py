@@ -53,11 +53,15 @@ class ScaleFitTest(unittest.TestCase):
             user.SetWindowPos.reset_mock()
             with patch.object(ctypes, "WinDLL", return_value=user, create=True):
                 fit_after_scale(window, scale, (780, 600))
+            if not user.SetWindowPos.called:
+                return size
             call = user.SetWindowPos.call_args.args
             self.assertEqual(call[-1], 0x14)  # do not change focus or stacking
             return call[2:6]
 
-        small = scaled(1.5, (-1920, 0, 0, 1020), (22, 55), (-1360, 170, 1252, 1030))
+        initial = (-1360, 170, 1043, 857)
+        self.assertEqual(scaled(1.25, (-1920, 0, 0, 1030), (18, 45), initial), initial)
+        small = scaled(1.5, (-1920, 0, 0, 1020), (22, 55), (-1360, 171, 1252, 1028))
         self.assertEqual(small, (-1360, 1, 1252, 1019))
         restored = scaled(1, (-1920, 0, 0, 1040), (16, 39), (-1360, 1, 836, 682))
         self.assertEqual(restored, (-1360, 170, 836, 689))

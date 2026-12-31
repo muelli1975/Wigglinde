@@ -46,7 +46,10 @@ def fit_after_scale(window, scale, minimum):
     # Preserve the last user size and position through a temporary reduction.
     # Discard them after a manual change or a move to another monitor.
     previous = getattr(window, "_fit_before_scale", None)
-    if previous and previous[:3] == (monitor.value, origin, size):
+    # CTk truncates both directions at fractional scales. A one-pixel
+    # round trip (650 -> 812 -> 649) is not a new size request.
+    if (previous and previous[0] == monitor.value
+            and all(abs(a - b) <= 1 for a, b in zip(previous[1] + previous[2], origin + size))):
         origin, size = previous[3:]
     rect, fitted = fit_rect(work, frame, origin, size, scale)
     _, available = fit_rect(work, frame, origin, minimum, scale)
