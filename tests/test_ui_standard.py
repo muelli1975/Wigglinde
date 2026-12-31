@@ -106,6 +106,24 @@ class StandardTests(unittest.TestCase):
         self.assertEqual(symbol.cget("text"), "ⓘ")
         self.assertFalse(self.errors, self.errors)
 
+    def press_and_repeat(self, root, button, key):
+        if key == "KP_Enter" and root.tk.call("tk", "windowingsystem") == "win32":
+            # Both Enter keys use VK_RETURN. Only the keypad key has the
+            # extended bit, which Tk event_generate cannot set on Windows.
+            import ctypes
+            from ctypes import wintypes
+            post = ctypes.windll.user32.PostMessageW
+            post.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+            post.restype = wintypes.BOOL
+            for flags in (0x011C0001, 0x411C0001, 0x411C0001):
+                self.assertTrue(post(button.winfo_id(), 0x0100, 0x0D, flags))
+            self.assertTrue(post(button.winfo_id(), 0x0101, 0x0D, 0xC11C0001))
+        else:
+            for _ in range(3):
+                button.event_generate("<KeyPress-" + key + ">")
+            button.event_generate("<KeyRelease-" + key + ">")
+        root.update()
+
     def test_start_does_not_cancel_on_key_repeat(self):
         root = self.window()
         hits = []
@@ -122,22 +140,7 @@ class StandardTests(unittest.TestCase):
         for key in ("Return", "KP_Enter", "space"):
             count = len(hits)
             self.ui.action(button, "start")
-            if key == "KP_Enter" and root.tk.call("tk", "windowingsystem") == "win32":
-                # Both Enter keys use VK_RETURN. Only the keypad key has the
-                # extended bit, which Tk event_generate cannot set on Windows.
-                import ctypes
-                from ctypes import wintypes
-                post = ctypes.windll.user32.PostMessageW
-                post.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
-                post.restype = wintypes.BOOL
-                for flags in (0x011C0001, 0x411C0001, 0x411C0001):
-                    self.assertTrue(post(button.winfo_id(), 0x0100, 0x0D, flags))
-                self.assertTrue(post(button.winfo_id(), 0x0101, 0x0D, 0xC11C0001))
-            else:
-                for _ in range(3):
-                    button.event_generate("<KeyPress-" + key + ">")
-                button.event_generate("<KeyRelease-" + key + ">")
-            root.update()
+            self.press_and_repeat(root, button, key)
             self.assertEqual(len(hits) - count, 1, key)
         self.assertEqual(len(hits), 3)
         button.state(["disabled"])
@@ -182,10 +185,7 @@ class StandardTests(unittest.TestCase):
                 button.state(["disabled" if disabled else "!disabled", "!active"])
                 for key in ("Return", "KP_Enter", "space"):
                     count = len(hits)
-                    for repeat in range(3):
-                        button.event_generate("<KeyPress-%s>" % key)
-                    button.event_generate("<KeyRelease-%s>" % key)
-                    root.update()
+                    self.press_and_repeat(root, button, key)
                     self.assertEqual(len(hits) - count, int(not disabled), (source, key))
             button.destroy()
         self.assertFalse(self.errors, self.errors)
