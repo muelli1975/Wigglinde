@@ -10,7 +10,7 @@ ADAPTER = ROOT / "src/wigglinde"
 
 class StandardTests(unittest.TestCase):
     def test_pinned_adapters(self):
-        for name, digest in {'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': '31e3e0441122efb616168635efc7298bb9dcf39db29f4ead33729ada13d4070b'}.items():
+        for name, digest in {'ui_standard.py': '5aeaf97b04792eaa8c488896a72ed0bf83e30b5fb949f42875e19babbf65548b', 'ui_ctk.py': '94bfd81867140774d7789874e88884ce2ceb05a0cace88668da8844c46ef66ff'}.items():
             data = (ADAPTER / name).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(sha256(data).hexdigest(), digest, name)
 
@@ -195,6 +195,10 @@ class StandardTests(unittest.TestCase):
         root.report_callback_exception = lambda *args: errors.append(args)
         first = controls.CTkButton(root, role="start", text="Start")
         disabled = controls.CTkButton(root, role="danger", state="disabled")
+        # Tk accepts the return value of a -takefocus callback verbatim.
+        # An enabled child of an unmounted frame must not trap Tab.
+        hidden = ctk.CTkFrame(root)
+        controls.CTkButton(hidden, text="Hidden").pack()
         check = controls.CTkCheckBox(root, text="Option")
         for widget in (first, disabled, check):
             widget.pack()
@@ -205,6 +209,7 @@ class StandardTests(unittest.TestCase):
         root.update()
         size = first.winfo_geometry()
         self.assertIs(first.tk_focusNext(), check)
+        self.assertIs(check.tk_focusPrev(), first)
         self.assertTrue(first._canvas.itemcget("standard04", "dash"))
         first._canvas.event_generate("<Enter>")
         root.update()

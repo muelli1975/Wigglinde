@@ -28,31 +28,30 @@ def check_button_colors(gui):
     start=gui.start
     gui._dependencies();gui.update()
     geometry=(start.winfo_width(),start.winfo_height())
-    drawn(start,T.START_BG,T.START_BORDER,T.START_TEXT)
+    drawn(start,T.BG_SOFT,T.GOLD,T.GOLD_LIGHT)
     for surface in [start._canvas,start._text_label]:
         event(surface,'<Enter>')
-        drawn(start,T.START_HOVER_BG,T.START_HOVER_BORDER,T.START_HOVER_TEXT)
+        drawn(start,T.GOLD_LIGHT,T.GOLD_LIGHT,T.BG_MAIN)
         assert (start.winfo_width(),start.winfo_height())==geometry
         event(surface,'<Leave>')
-        drawn(start,T.START_BG,T.START_BORDER,T.START_TEXT)
+        drawn(start,T.BG_SOFT,T.GOLD,T.GOLD_LIGHT)
     # A queued Enter must not restore gold after processing disables the button.
     start._canvas.event_generate('<Enter>')
     gui.running=True;gui._set_busy(True);gui.update()
-    drawn(start,T.START_DISABLED_BG,T.START_DISABLED_BORDER,T.START_DISABLED_TEXT)
+    drawn(start,T.BG_SOFT,T.BORDER,T.TEXT_DISABLED)
     event(start._text_label,'<Leave>');event(start._canvas,'<Enter>')
-    drawn(start,T.START_DISABLED_BG,T.START_DISABLED_BORDER,T.START_DISABLED_TEXT)
+    drawn(start,T.BG_SOFT,T.BORDER,T.TEXT_DISABLED)
     event(start._canvas,'<Leave>')
     event(gui.stop._canvas,'<Enter>');drawn(gui.stop,T.DANGER_HOVER,T.DANGER_HOVER,T.TEXT)
-    event(gui.stop._canvas,'<Leave>');drawn(gui.stop,T.BUTTON_BG,T.DANGER,T.TEXT)
+    event(gui.stop._canvas,'<Leave>');drawn(gui.stop,T.BG_SOFT,T.DANGER,T.TEXT)
     gui.running=False;gui._set_busy(False);gui.update()
-    drawn(start,T.START_BG,T.START_BORDER,T.START_TEXT)
+    drawn(start,T.BG_SOFT,T.GOLD,T.GOLD_LIGHT)
     # Ordinary secondary actions have a gold outline on hover.
     for button in [c for c in gui.controls if isinstance(c,type(start)) and c is not start]+[gui.stop]:
-        assert button.cget('fg_color')==T.BUTTON_BG and button.cget('border_color')==T.BORDER
-        assert button.cget('hover_color')==T.BUTTON_HOVER
+        drawn(button,T.BG_SOFT,T.BORDER,T.TEXT if button.cget('state')=='normal' else T.TEXT_DISABLED)
         if button.cget('state')=='normal':
-            event(button._canvas,'<Enter>');drawn(button,T.BUTTON_HOVER,T.GOLD,T.TEXT)
-            event(button._canvas,'<Leave>');drawn(button,T.BUTTON_BG,T.BORDER,T.TEXT)
+            event(button._canvas,'<Enter>');drawn(button,T.PANEL_HOVER,T.GOLD,T.TEXT)
+            event(button._canvas,'<Leave>');drawn(button,T.BG_SOFT,T.BORDER,T.TEXT)
 
 def check_gui_worker(gui,source,app_dir):
     """Actual GUI Start -> spawned packaged process -> Middlebury/CPU MP4."""
@@ -88,6 +87,104 @@ def check_gui_worker(gui,source,app_dir):
         messagebox.showerror=previous_error;gui._play_ready_sound=previous_sound
         for name,value in saved.items():getattr(gui,name).set(value)
         gui._dependencies()
+
+def check_keyboard_jobs(gui,source,work):
+    """Use only the packaged CPU models and disposable files."""
+    import tkinter as tk
+    from .app_dialogs import ActionDialog
+    dialogs=[]
+    errors=[]
+    def dismiss():
+        for dialog in gui.winfo_children():
+            if isinstance(dialog,ActionDialog) and dialog.winfo_viewable():
+                dialogs.append([dialog.message,dialog.winfo_width(),dialog.winfo_height()])
+                if (dialog.winfo_width()>gui.winfo_screenwidth()
+                        or dialog.winfo_height()>gui.winfo_screenheight()):
+                    errors.append("Dialog exceeds the desktop")
+                dialog.focus_force()
+                dialog.event_generate("<Escape>",when="tail")
+        gui.after(75,dismiss)
+    def key(w,code):
+        assert w.cget("state")=="normal"
+        gui.tk.call("focus","-force",w)
+        gui.update()
+        assert gui.focus_get()==w
+        for seq in ("KeyPress","KeyRelease"):
+            tk.Misc.event_generate(w,f"<{seq}-{code}>")
+        gui.update()
+    def finish(state):
+        deadline=time.monotonic()+240
+        while gui.running and time.monotonic()<deadline:
+            gui.update()
+            time.sleep(.025)
+        gui.update()
+        assert not gui.running and gui.status_value[0]==state, (gui.status_value,dialogs)
+        assert gui.start.cget("state")=="normal" and gui.stop.cget("state")=="disabled"
+        assert not errors,errors
+    gui.after(75,dismiss)
+    gui._play_ready_sound=lambda:None
+    gui.geometry("780x600")
+    gui.model_name.set(DEFAULT_MODEL)
+    gui.cycles.set("1")
+    gui.duration.set(".5")
+    gui.size.set("720")
+    gui.fps.set("30")
+    gui.standard.set(True)
+    gui.save_depth.set(False)
+    gui._dependencies()
+    gui.update()
+    original=hashlib.sha256(source.read_bytes()).hexdigest()
+    for language in ("Deutsch","English"):
+        gui.language.set(language)
+        gui._language_changed()
+        gui.update()
+        assert gui.device.get()=="CPU"
+        before=len(dialogs)
+        key(gui.diagnose_button,"Return")
+        assert gui.running and gui.diagnosing
+        finish("diagnosed")
+        assert len(dialogs)==before+1 and DEFAULT_MODEL in dialogs[-1][0] and "CPU" in dialogs[-1][0],dialogs
+        assert "logs/latest_run.json" in dialogs[-1][0]
+        assert not (source.parent/"output").exists()
+    inputs=work/"Batch"
+    inputs.mkdir()
+    for name in ("01","03"):
+        (inputs/(name+".png")).write_bytes(source.read_bytes())
+    (inputs/"02.png").write_bytes(b"Invalid image test")
+    gui.input_folder.set(str(inputs))
+    gui._dependencies()
+    gui.update()
+    assert gui.diagnose_button.cget("state")=="disabled"
+    before=len(dialogs)
+    key(gui.start,"space")
+    assert gui.running and gui.stop.cget("state")=="normal"
+    finish("finished")
+    assert gui.error_count==1 and len(dialogs)==before+1 and "02.png" in dialogs[-1][0],dialogs
+    outputs=sorted((inputs/"output"/"wiggle").glob("*.mp4"))
+    assert len(outputs)==2 and outputs[0].name.startswith("01") and outputs[-1].name.startswith("03"),outputs
+    frames=[]
+    for movie in outputs:
+        pixels=subprocess.check_output([ffmpeg_path(),"-v","error","-i",str(movie),"-f","rawvideo","-pix_fmt","rgb24","-"])
+        length=320*160*3
+        assert len(pixels)==length*gui._wiggle_options().frame_count
+        pair=[hashlib.sha256(buf).hexdigest() for buf in (pixels[:length],pixels[-length:])]
+        frames.append(pair)
+    assert frames[0]==frames[1] and frames[0][0]!=frames[0][1]
+    saved=[hashlib.sha256(movie.read_bytes()).hexdigest() for movie in outputs]
+    gui.standard.set(False)
+    target=work/"Cancelled"
+    gui.own.set(str(target))
+    gui._dependencies()
+    key(gui.start,"Return")
+    assert gui.running
+    key(gui.stop,"space")
+    finish("cancelled")
+    assert not list(target.rglob("*.mp4"))
+    assert saved==[hashlib.sha256(movie.read_bytes()).hexdigest() for movie in outputs]
+    assert hashlib.sha256(source.read_bytes()).hexdigest()==original
+    return dict(diagnosis_and_error=dialogs,first_and_last=frames,keyboard_cancel=True,
+                default_export=True,custom_output_cancel=True,continued_after_error=True)
+
 
 def run(app_dir,report_path):
     report_path=Path(report_path);report_path.parent.mkdir(parents=True,exist_ok=True)
@@ -221,7 +318,7 @@ def run(app_dir,report_path):
     ctk.set_widget_scaling(1.0);gui.update()
     gui.running=True;gui._set_busy(True);gui.update()
     assert all(c.cget('state')=='disabled' for c in gui.controls)
-    assert gui.stop.cget('state')=='normal' and gui.start.cget('border_color')=='#333333'
+    assert gui.stop.cget('state')=='normal' and gui.start._canvas.itemcget('standard04','outline')=='#333333'
     gui.running=False;gui._set_busy(False);gui.standard.set(True);gui._dependencies()
     assert gui.own_entry.cget('state')=='disabled'
     assert gui.cycles_entry.cget('state')=='disabled'
@@ -283,6 +380,7 @@ def run(app_dir,report_path):
         ImageGrab.grab().save(report_path.parent/'gui-build-check.png')
     except OSError:pass
     worker_check=check_gui_worker(gui,source,app_dir)
+    keyboard_check=check_keyboard_jobs(gui,source,work)
     gui.destroy()
     with MemorySampler(0) as counters:counters.sample('native_counter_probe')
     memory_probe=counters.report()
@@ -326,4 +424,4 @@ def run(app_dir,report_path):
                 np.testing.assert_allclose(gpu,cpu,rtol=.01,atol=.1)
                 directml.append(dict(model=label,status='passed',precision=model.precision,providers=model.session.get_providers(),max_difference_px=float(diff.max()),mean_difference_px=float(diff.mean()),within_h_numerical_tolerance=bool(np.all(diff<=.1+.01*np.abs(cpu))),seconds=time.monotonic()-begin,hardware_speed_not_validated=True))
                 del model,reference
-    report_path.write_text(json.dumps(dict(status='passed',gui_worker=worker_check,model_names_separate=True,depth_model_metadata=True,formats=results,model_checks=model_checks,model_metadata=model_metadata,depth_diagnosis=diagnosis,native_memory_probe=memory_probe,model_session_reused=True,source_unchanged=True,gui_started=True,bilingual_gui=True,stable_control_geometry=True,button_colors=True,adapters=adapters,original_sound=True,original_icon=True,mixed_model_bundled=mixed_meta is not None,mixed_model_sha256=mixed_meta['onnx_sha256'] if mixed_meta else None,directml=directml),indent=2,ensure_ascii=False),encoding='utf-8')
+    report_path.write_text(json.dumps(dict(status='passed',gui_worker=worker_check,keyboard=keyboard_check,model_names_separate=True,depth_model_metadata=True,formats=results,model_checks=model_checks,model_metadata=model_metadata,depth_diagnosis=diagnosis,native_memory_probe=memory_probe,model_session_reused=True,source_unchanged=True,gui_started=True,bilingual_gui=True,stable_control_geometry=True,button_colors=True,adapters=adapters,original_sound=True,original_icon=True,mixed_model_bundled=mixed_meta is not None,mixed_model_sha256=mixed_meta['onnx_sha256'] if mixed_meta else None,directml=directml),indent=2,ensure_ascii=False),encoding='utf-8')

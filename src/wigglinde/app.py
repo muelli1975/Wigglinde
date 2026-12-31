@@ -4,7 +4,7 @@ from . import ui_ctk as ui_widgets
 import sys
 from pathlib import Path
 from dataclasses import replace
-import json,queue,sys,threading,time
+import json,queue,threading,time
 import tkinter as tk
 from tkinter import filedialog
 from wigglinde import app_dialogs as messagebox
@@ -47,6 +47,7 @@ def _bind_entry_focus(root):
             return
         if field.cget('state') == 'disabled' or hasattr(field, '_focus_edge'):
             return
+        ui_widgets.reveal(field)
         field._focus_edge = (field.cget('border_color'), field.cget('border_width'))
         field.configure(border_color='#c6a95e', border_width=1)
 
@@ -137,7 +138,7 @@ class WigglindeApp(ctk.CTk):
     def _label(self,parent,text,**kw):
         return self._localize(ctk.CTkLabel(parent,text=self.tr(text) if text in TEXT else text,text_color=T.TEXT,font=(T.FONT_FAMILY,13),**kw),text)
     def _button(self,parent,text,command,**kw):
-        b=ui_widgets.CTkButton(parent,text=self.tr(text) if text in TEXT else text,command=command,fg_color=T.BUTTON_BG,hover_color=T.BUTTON_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,border_width=T.BORDER_WIDTH,border_color=T.BORDER,corner_radius=T.RADIUS_CONTROL,height=30,**kw);b.grid_propagate(False);self.controls.append(b);return self._localize(b,text)
+        b=ui_widgets.CTkButton(parent,text=self.tr(text) if text in TEXT else text,command=command,height=30,**kw);b.grid_propagate(False);self.controls.append(b);return self._localize(b,text)
     def _menu(self,parent,variable,values,command=None,width=140,*,lines=1):
         b=ui_widgets.CTkOptionMenu(parent,variable=variable,values=values,command=command,width=width,height=30 if lines==1 else 48,lines=lines,dynamic_resizing=False,fg_color=T.PANEL,button_color=T.PANEL_HOVER,button_hover_color=T.BORDER,dropdown_fg_color=T.BG_SOFT,dropdown_hover_color=T.PANEL_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,dropdown_text_color=T.TEXT);self.controls.append(b);return b
     def _check(self,parent,text,var,command=None):
@@ -203,19 +204,7 @@ class WigglindeApp(ctk.CTk):
         footer=ctk.CTkFrame(self,fg_color='transparent');footer.grid(row=5,column=0,sticky='ew',padx=18,pady=(0,12));footer.grid_columnconfigure(0,weight=1)
         self.diagnose_button=self._button(footer,'diagnose',lambda:self._start(True),width=220);self.diagnose_button.grid(row=0,column=0,sticky='w',padx=(0,12))
         self.start=self._button(footer,'start',self._start,width=150,role='start');self.start.grid(row=0,column=1,padx=(0,8))
-        self.start.bind('<Enter>',lambda event:self.after_idle(lambda:self._style_start(hover=True)),add='+')
-        self.start.bind('<Leave>',lambda event:self.after_idle(self._style_start),add='+')
-        self.stop=ui_widgets.CTkButton(footer,role="danger",text=self.tr('cancel'),command=self._cancel,width=120,height=30,fg_color=T.BUTTON_BG,hover_color=T.BUTTON_HOVER,border_color=T.BORDER,border_width=T.BORDER_WIDTH,corner_radius=T.RADIUS_CONTROL,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,state='disabled');self.stop.grid_propagate(False);self.stop.grid(row=0,column=2)
-
-    def _style_start(self,hover=False):
-        if not self.start.winfo_exists():return
-        enabled=self.start.cget('state')=='normal';hovered=enabled and hover
-        self.start.configure(
-            fg_color=T.START_HOVER_BG if hovered else T.START_BG if enabled else T.START_DISABLED_BG,
-            hover_color=T.START_HOVER_BG if enabled else T.START_DISABLED_BG,
-            text_color=T.START_HOVER_TEXT if hovered else T.START_TEXT if enabled else T.START_DISABLED_TEXT,
-            border_color=T.START_HOVER_BORDER if hovered else T.START_BORDER if enabled else T.START_DISABLED_BORDER,
-        )
+        self.stop=ui_widgets.CTkButton(footer,role="danger",text=self.tr('cancel'),command=self._cancel,width=120,height=30,state='disabled');self.stop.grid_propagate(False);self.stop.grid(row=0,column=2)
 
     def _kind(self):return self.kind.get() if self.kind.get() in ('MP4','GIF','AVIF') else 'PNG'
     def _sizes(self):return {'MP4':['720','1080','2160'],'GIF':['512','640','800','1024'],'PNG':['1080','2160'],'AVIF':['720','1080','2160']}[self._kind()]
@@ -262,7 +251,7 @@ class WigglindeApp(ctk.CTk):
         self.cycles_entry.configure(state='normal' if mp4 else 'disabled',text_color=T.TEXT if mp4 else T.TEXT_DISABLED)
         self.cycles_label.configure(text_color=T.TEXT if mp4 else T.TEXT_DISABLED)
         own=not self.standard.get();self.own_entry.configure(state='normal' if own else 'disabled',text_color=T.TEXT if own else T.TEXT_DISABLED);self.own_label.configure(text_color=T.TEXT if own else T.TEXT_DISABLED)
-        self.start.configure(state='normal' if self._has_input() else 'disabled');self._style_start()
+        self.start.configure(state='normal' if self._has_input() else 'disabled')
         self.diagnose_button.configure(state='normal' if self.input_file.get().strip() else 'disabled')
         if own:target=self.own.get() or self.tr('choose_output')
         elif self.input_folder.get().strip():target=str(Path(self.input_folder.get().strip())/'output')
@@ -329,8 +318,7 @@ class WigglindeApp(ctk.CTk):
             if isinstance(control,ctk.CTkEntry):control.configure(text_color=T.TEXT_DISABLED if busy else T.TEXT)
             if isinstance(control,ctk.CTkCheckBox):control.configure(fg_color=T.CHECKBOX_DISABLED if busy else T.GOLD,hover_color=T.CHECKBOX_DISABLED if busy else T.GOLD_LIGHT)
         self.stop.configure(state='normal' if busy else 'disabled')
-        if busy:self._style_start()
-        else:self._dependencies()
+        if not busy:self._dependencies()
     def _set_status(self,key,**values):self.status_value=(key,values);self._show_status()
     def _show_status(self):
         key,values=self.status_value

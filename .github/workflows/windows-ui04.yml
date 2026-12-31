@@ -59,6 +59,24 @@ jobs:
       env:
         UI05_REUSE: '1'
         UI05_REVIEW: '1'
+    - name: Run both shipped CPU models, edit settings and exercise diagnosis, batch, failure and cancellation
+      if: always() && hashFiles('ui-package/build.json') != '' && env.BUILD_MODE == 'regular'
+      shell: pwsh
+      timeout-minutes: 18
+      run: |
+        $root = (Resolve-Path ui-unpacked/Wigglinde).Path
+        $result = "$PWD/ui-results/worker.json"
+        if (Test-Path "$root/settings.json") { Move-Item "$root/settings.json" "$PWD/ui-results/previous-settings.json" }
+        $program = "$root/Wigglinde.exe"
+        $expected = (Get-Content ui-package/build.json -Raw | ConvertFrom-Json).exe_sha256
+        if ((Get-FileHash $program).Hash -ne $expected) { throw 'Incorrect EXE' }
+        $p = Start-Process $program -WorkingDirectory $root -ArgumentList @('--self-test',$result) -PassThru
+        if (-not $p.WaitForExit(900000)) { $p.Kill(); throw 'Worker timeout' }
+        Get-Content $result
+        if ($p.ExitCode -ne 0) { throw 'Packaged worker check failed' }
+        $report = Get-Content $result -Raw | ConvertFrom-Json
+        if ($report.status -ne 'passed' -or -not $report.keyboard.keyboard_cancel -or -not $report.gui_worker.actual_start_button_and_export) { throw 'Missing worker evidence' }
+        if ((Get-FileHash $program).Hash -ne $expected) { throw 'EXE changed' }
     - uses: actions/upload-artifact@v4
       with:
         name: Wigglinde-1.2-Windows-UI-Checks-${{ env.BUILD_MODE }}
