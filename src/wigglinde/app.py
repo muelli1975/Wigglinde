@@ -149,13 +149,13 @@ class WigglindeApp(ctk.CTk):
     def _label(self,parent,text,**kw):
         return self._localize(ctk.CTkLabel(parent,text=self.tr(text) if text in TEXT else text,text_color=T.TEXT,font=(T.FONT_FAMILY,13),**kw),text)
     def _button(self,parent,text,command,**kw):
-        b=ui_widgets.CTkButton(parent,text=self.tr(text) if text in TEXT else text,command=command,height=30,**kw);b.grid_propagate(False);self.controls.append(b);return self._localize(b,text)
+        b=ui_widgets.CTkButton(parent,text=self.tr(text) if text in TEXT else text,command=command,height=30 if kw.get("role") else 28,**kw);b.grid_propagate(False);self.controls.append(b);return self._localize(b,text)
     def _menu(self,parent,variable,values,command=None,width=140,*,lines=1):
-        b=ui_widgets.CTkOptionMenu(parent,variable=variable,values=values,command=command,width=width,height=30 if lines==1 else 48,lines=lines,dynamic_resizing=False,fg_color=T.PANEL,button_color=T.PANEL_HOVER,button_hover_color=T.BORDER,dropdown_fg_color=T.BG_SOFT,dropdown_hover_color=T.PANEL_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,dropdown_text_color=T.TEXT);self.controls.append(b);return b
+        b=ui_widgets.CTkOptionMenu(parent,variable=variable,values=values,command=command,width=width,height=28 if lines==1 else 46,lines=lines,dynamic_resizing=False,fg_color=T.PANEL,button_color=T.PANEL_HOVER,button_hover_color=T.BORDER,dropdown_fg_color=T.BG_SOFT,dropdown_hover_color=T.PANEL_HOVER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,dropdown_text_color=T.TEXT);self.controls.append(b);return b
     def _check(self,parent,text,var,command=None):
         b=ui_widgets.CTkCheckBox(parent,text=self.tr(text) if text in TEXT else text,variable=var,command=command,fg_color=T.GOLD,hover_color=T.GOLD_LIGHT,border_color=T.BORDER,text_color=T.TEXT,text_color_disabled=T.TEXT_DISABLED,height=24);self.controls.append(b);return self._localize(b,text)
     def _entry(self,parent,var,width=140):
-        b=ctk.CTkEntry(parent,textvariable=var,width=width,height=30,fg_color=T.BG_SOFT,border_color=T.BORDER,text_color=T.TEXT);self.controls.append(b);return b
+        b=ctk.CTkEntry(parent,textvariable=var,width=width,height=28,fg_color=T.BG_SOFT,border_color=T.BORDER,text_color=T.TEXT);self.controls.append(b);return b
     def _panel(self,row):
         f=ctk.CTkFrame(self,fg_color=T.PANEL,border_width=1,border_color=T.BORDER,corner_radius=12);f.grid(row=row,column=0,sticky='ew',padx=18,pady=(0,9));f.grid_columnconfigure(0,weight=1);return f
     def _path_row(self,parent,row,key,var,command):
