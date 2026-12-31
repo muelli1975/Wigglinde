@@ -31,8 +31,10 @@ def frames(path, ffmpeg):
         for i in range(getattr(image,"n_frames",1)):
             image.seek(i)
             image.load()
+            # A palette change can affect every colour while leaving the indices untouched.
+            pixels = image.convert("RGBA") if path.suffix in (".gif", ".avif") else image
             result.append((image.size,image.mode,image.info.get("duration"),image.info.get("timestamp"),
-                           hashlib.sha256(image.tobytes()).hexdigest()))
+                           hashlib.sha256(pixels.tobytes()).hexdigest()))
         if path.suffix in (".gif",".avif"):
             assert len(result)>1 and all(row[2] for row in result)
         return result
@@ -77,7 +79,12 @@ def collect(label,desktop,root):
     assert len([k for k in files if k.startswith("depth_maps/") and k.endswith(".png")])==4
     assert len([k for k in files if k.startswith("wiggle/") and k.endswith(".png")])==45
     counts = {Path(k).suffix:len(v) for k,v in files.items() if k.endswith((".mp4",".avif",".gif"))}
-    assert set(counts)=={".mp4",".avif",".gif"}
+    assert counts == {".mp4": 75, ".avif": 15, ".gif": 12}, counts
+    for suffix in (".png", ".gif", ".avif", ".mp4"):
+        pixels = [frame[-1] for key, rows in sorted(files.items()) if key.endswith(suffix)
+                  for frame in rows]
+        print("DECODED", label, suffix, len(pixels),
+              hashlib.sha256("".join(pixels).encode("ascii")).hexdigest(), flush=True)
     print("PACKAGE OUTPUTS",label,measured["exe"],counts,len(files),flush=True)
     return {"files":files,"input":digest(work.parent/"Bild_Größe.png"),
             "options":[c["options"] for c in cases],"models":data["model_metadata"],
