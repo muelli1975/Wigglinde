@@ -68,9 +68,22 @@ def check_gui_worker(gui,source,app_dir):
         gui.duration.set('.5');gui.cycles.set('1');gui.save_depth.set(False)
         gui.standard.set(False);gui.own.set(str(source.parent/'GUI_Worker_Export'))
         gui._dependencies();gui.update();gui._start(False)
-        ticks=[];last=time.monotonic();deadline=last+180
+        last=time.monotonic()
+        deadline=last+180
+        worst=None
         while gui.running and time.monotonic()<deadline:
-            gui.update();now=time.monotonic();ticks.append(now-last);last=now;time.sleep(.02)
+            entered=time.monotonic()
+            stage=gui.status_value[0]
+            gui.update()
+            now=time.monotonic()
+            gap=now-last
+            if worst is None or gap>worst['gap']:
+                worst=dict(gap=gap, before_update=entered-last, in_update=now-entered,
+                           previous_stage=stage, next_stage=gui.status_value[0])
+            last=now
+            time.sleep(.02)
+        assert worst is not None, 'No GUI heartbeat observed'
+        print('GUI heartbeat maximum:', json.dumps(worst), flush=True)
         assert not gui.running,'GUI worker did not finish'
         assert not errors and not gui.error_count,errors
         report=json.loads((Path(app_dir)/'logs/latest_run.json').read_text(encoding='utf-8'))
@@ -78,11 +91,11 @@ def check_gui_worker(gui,source,app_dir):
         assert report['processing_process_id']!=os.getpid()
         assert report['stage_seconds']['model_load']>0 and Path(report['output']).is_file()
         assert report['renderer']=='RVS CPU Precision 1 Simple 5'
-        assert max(ticks)<1.,f'GUI heartbeat stalled for {max(ticks):.2f} s'
+        assert worst['gap'] < 1., f"GUI heartbeat stalled for {worst['gap']:.3f} s ({worst})"
         assert hashlib.sha256(source.read_bytes()).hexdigest()==original
         return dict(status='passed',model=report['model'],processing_process_id=report['processing_process_id'],
             gui_process_id=os.getpid(),model_load_seconds=report['stage_seconds']['model_load'],
-            maximum_gui_heartbeat_gap_seconds=max(ticks),actual_start_button_and_export=True)
+            maximum_gui_heartbeat_gap_seconds=worst['gap'],heartbeat_detail=worst,actual_start_button_and_export=True)
     finally:
         messagebox.showerror=previous_error;gui._play_ready_sound=previous_sound
         for name,value in saved.items():getattr(gui,name).set(value)
