@@ -27,6 +27,40 @@ class ExportTests(unittest.TestCase):
         out[:] = [round(t * 200), 90, 30]
         return out
 
+    def test_png_rollback_preserves_frames_after_install_and_restore_errors(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        for restore_fails in (False, True):
+            with tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                output = root / "frames"
+                output.mkdir()
+                (output / "000001.png").write_bytes(b"previous")
+                replace = Path.replace
+
+                def fail_install(path, destination):
+                    if destination == output and (path.name == "new_frames" or restore_fails):
+                        raise PermissionError("simulated locked folder")
+                    return replace(path, destination)
+
+                with patch.object(Path, "replace", fail_install):
+                    try:
+                        export_wiggle(lambda _: np.zeros((9, 17, 3), dtype=np.uint8), (17, 9),
+                                      WiggleOptions(format="png", cycle_seconds=0.5), output, root / "_temp")
+                    except OSError as error:
+                        if restore_fails:
+                            recovered, = root.glob(".wiggle-backup-*/frames")
+                            assert str(recovered) in str(error)
+                        else:
+                            recovered = output
+                            assert not list(root.glob(".wiggle-backup-*"))
+                    else:
+                        raise AssertionError("The simulated error was ignored")
+                assert (recovered / "000001.png").read_bytes() == b"previous"
+                assert not list((root / "_temp").iterdir())
+
     def test_png_sequence_contains_one_cycle_and_mirrored_return(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
