@@ -10,7 +10,7 @@ TEXT = {
                          'Depth test: {model} · {device}\nImage size: {size}\nModel loading: {load} s\nDepth estimation: {depth} s\nSampled peak RAM (application): {ram}\nSampled peak local GPU memory (application): {gpu}\n\nFull report: logs/latest_run.json'),
     'single': ('Einzelbild', 'Single image'),
     'folder': ('Bildordner', 'Image folder'),
-    'choose': ('Auswählen', 'Choose'),
+    'choose': ('Auswählen …', 'Choose'),
     'standard': ('Unterordner im Eingabeordner verwenden', 'Use subfolder in input folder'),
     'own': ('Eigener Ausgabeordner', 'Custom output folder'),
     'target': ('Ausgabeziel: {path}', 'Output destination: {path}'),

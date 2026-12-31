@@ -4,7 +4,7 @@ HOVER = {
     'DiaDoris': ('Wiedergabe', 'Play'),
     'Freeda': ('Preset speichern …', 'Save preset …'),
     'StereoFine': ('Vollbild', 'Fullscreen'),
-    'Wigglinde': ('Auswählen', 'Choose'),
+    'Wigglinde': ('Auswählen …', 'Choose'),
     **dict.fromkeys(('TransCora', 'Scalerina', 'DepthTricia', 'SplatTricia',
                      'Dreamhild', 'RestoRenate'), ('Start', 'Start')),
 }
