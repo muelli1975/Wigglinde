@@ -283,6 +283,12 @@ def run(app_dir,report_path):
     from .app import WigglindeApp as MainApp,screen_work_area
     callback_errors=[]
     class WigglindeApp(MainApp):
+        def destroy(self):
+            # Dispose of timers owned by this test interpreter before starting another.
+            for job in self.tk.splitlist(self.tk.call("after", "info")):
+                self.tk.call("after", "cancel", job)
+            super().destroy()
+
         def report_callback_exception(self,*exc):
             import traceback
             callback_errors.append("".join(traceback.format_exception(*exc)))
