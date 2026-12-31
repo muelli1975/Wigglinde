@@ -7,12 +7,13 @@ permissions:
   contents: read
 jobs:
   windows-test:
-    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[ui05-test]')
+    if: github.event.repository.private == false && (contains(github.event.head_commit.message, '[ui05-test]') || contains(github.event.head_commit.message, '[regular-test]'))
     runs-on: windows-2025
     timeout-minutes: 65
     env:
       OPENBLAS_NUM_THREADS: '1'
       PYTHONUTF8: '1'
+      BUILD_MODE: ${{ contains(github.event.head_commit.message, '[regular-test]') && 'regular' || 'probe' }}
     steps:
     - uses: actions/checkout@v4
       with:
@@ -24,7 +25,8 @@ jobs:
       run: python tests/test_ui_actions.py
     - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       shell: powershell
-    - run: python tests/ui_prepare.py src/wigglinde/ui_standard.py
+    - if: env.BUILD_MODE == 'probe'
+      run: python tests/ui_prepare.py src/wigglinde/ui_standard.py
       name: Include opt-in measurement in the test build
     - run: python tests/ui_assets.py Wigglinde
       env:
@@ -33,11 +35,11 @@ jobs:
     - run: python -m pip install "pyinstaller==${{ steps.runtime.outputs.pyinstaller }}"
     - run: python -m PyInstaller --noconfirm --clean --distpath frozen --workpath build/ui04 TitleBarRelease.spec
     - run: Copy-Item 'frozen/Wigglinde/Wigglinde.exe' 'portable/Wigglinde/Wigglinde.exe' -Force
-    - run: python tests/ui_pack.py Wigglinde 1.2 "portable"
+    - run: python tests/ui_pack.py Wigglinde 1.2 "portable" ${{ env.BUILD_MODE }}
       name: Stage Windows test archive and SHA-256
     - uses: actions/upload-artifact@v4
       with:
-        name: Wigglinde-1.2-Windows-Test
+        name: Wigglinde-1.2-Windows-Test-${{ env.BUILD_MODE }}
         path: ui-package/
         if-no-files-found: error
         retention-days: 14
@@ -46,7 +48,12 @@ jobs:
       name: Set up desktop capture
     - name: Normal EXE starts, restarts and repeated F1 in all three DPI modes
       run: python tests/ui_launch.py Wigglinde 1.2
-    - if: always() && hashFiles('ui-package/build.json') != ''
+    - if: always() && hashFiles('ui-package/build.json') != '' && env.BUILD_MODE == 'regular'
+      name: Check both languages and repeated dialogs on the unmodified EXE
+      run: python tests/ui_regular.py Wigglinde 1.2
+      env:
+        UI05_REUSE: '1'
+    - if: always() && hashFiles('ui-package/build.json') != '' && env.BUILD_MODE == 'probe'
       run: python tests/ui_windows.py Wigglinde 1.2
       name: Check packaged EXE geometry, dialogs and interaction in both languages
       env:
@@ -54,7 +61,7 @@ jobs:
         UI05_REVIEW: '1'
     - uses: actions/upload-artifact@v4
       with:
-        name: Wigglinde-1.2-Windows-UI-Checks
+        name: Wigglinde-1.2-Windows-UI-Checks-${{ env.BUILD_MODE }}
         path: ui-results/
         if-no-files-found: error
         retention-days: 14
