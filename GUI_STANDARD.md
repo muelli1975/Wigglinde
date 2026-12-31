@@ -14,6 +14,19 @@ Maßgeblich ist der [gemeinsame Gestaltungs- und Bedienstandard 0.9](docs/Gestal
 
 Diagnose und Stapelverarbeitung teilen sich die kompakte Fußleiste. Start und Abbruch bleiben getrennt.
 
+## Zuständigkeiten bei der Bedienung
+
+Die Angaben sind logische Pixel. Die Anwendung verwaltet Eingaben und Rechenaufträge. Der Adapter in `ui_ctk.py` zeichnet Farben und Fokus über `ui_standard.colors`. Die Tastaturbindung `Standard04Keys` behandelt Leertaste, Eingabe und Eingabe am Nummernblock vor der Klassenbindung. Eine gehaltene Taste darf den Auftrag nur einmal auslösen.
+
+| Element in `app.py` | Aktion und Maße | Sperren und Ausnahmen |
+| --- | --- | --- |
+| Start | `_start`, 150 × 30 | Ohne Eingabe und bei aktiver Verarbeitung gesperrt |
+| Abbrechen | `_cancel`, 120 × 30 | Nur im Betrieb aktiv. Ab dem Abbruchsignal gesperrt |
+| Gerätewahl | `_menu` mit 270 Pixeln Ausgangsbreite | Einzeilig 30 Pixel hoch, bei langen Namen 48. Platz für Pfeil und Innenabstand einrechnen |
+| Diagnose | Eigene Auswertung von Modell, Gerät und Laufzeit | Fehlerstatus und Abbruch der Stapelverarbeitung getrennt prüfen |
+
+Die kompakte Fußleiste hält beide Aktionen auch bei geringer Höhe erreichbar. Der Titel bleibt bei 26 Pixeln. Für beide Sprachen mit langen Gerätebezeichnungen und verringerter Höhe prüfen. Ausgeblendete oder gesperrte Felder müssen bei Tab und Umschalt+Tab übersprungen werden.
+
 ## Wartung
 
 Die lokalen Module [ui_standard.py](src/wigglinde/ui_standard.py), [ui_ctk.py](src/wigglinde/ui_ctk.py) ermöglichen den Offline-Betrieb. [Die gemeinsamen Tests](tests/test_ui_standard.py) prüfen den festgelegten Quellstand und die Interaktion mit Tk. Für die grafischen Tests wird eine aktive Anzeige benötigt.
