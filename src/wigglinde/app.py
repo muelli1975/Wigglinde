@@ -163,7 +163,7 @@ class WigglindeApp(ctk.CTk):
     def _entry(self,parent,var,width=140):
         b=ctk.CTkEntry(parent,textvariable=var,width=width,height=28,fg_color=T.BG_SOFT,border_color=T.BORDER,text_color=T.TEXT);self.controls.append(b);return b
     def _panel(self,row):
-        f=ctk.CTkFrame(self,fg_color=T.PANEL,border_width=1,border_color=T.BORDER,corner_radius=12);f.grid(row=row,column=0,sticky='ew',padx=ui.INSET,pady=(0, ui.GAP_SECTION));f.grid_columnconfigure(0,weight=1);return f
+        f=ctk.CTkFrame(self,fg_color=T.PANEL,border_width=1,border_color=T.BORDER,corner_radius=T.RADIUS_PANEL);f.grid(row=row,column=0,sticky='ew',padx=ui.INSET,pady=(0, ui.GAP_SECTION));f.grid_columnconfigure(0,weight=1);return f
     def _path_row(self,parent,row,key,var,command):
         bar=ctk.CTkFrame(parent,fg_color='transparent');bar.grid(row=row,column=0,sticky='ew',padx=ui.INSET,pady=(ui.GAP_CONTROL if row == 0 else 0, ui.GAP_CONTROL));bar.grid_columnconfigure(1,weight=1)
         self._label(bar,key,width=158,anchor='w').grid(row=0,column=0,sticky='w',padx=(0, ui.GAP_CONTROL))
