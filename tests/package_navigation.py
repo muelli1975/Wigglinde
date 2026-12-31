@@ -57,23 +57,32 @@ def check(folder, dpi, lang):
                 key(root,"Tab")
             settle(root,.12)
             assert root.focus_get() is first
-            closed = []
+            closed, elapsed = [], []
+            def on_focus(event):
+                if closed and not elapsed:
+                    elapsed.append(round(1000*(monotonic()-closed[0]),1))
             def dismiss():
                 dialogs = [w for w in root.winfo_children() if isinstance(w,ActionDialog)]
                 try:
                     dialog, = dialogs
                     assert dialog.winfo_viewable() and root.focus_get().winfo_toplevel() is dialog
                     assert dialog.title()=="Wigglinde" and dialog.message==tr(lang,"bad_file"), dialog.message
+                    closed.append(monotonic())
                     root.focus_get().event_generate("<KeyPress-Escape>")
                     assert not dialog.winfo_exists()
-                    closed.append(monotonic())
                 finally:
                     for dialog in dialogs:
                         if dialog.winfo_exists():
                             dialog.destroy()
             root.after(450,dismiss)
-            key(root,symbol)
-            settle(root,.55)
+            binding = tk.Misc.bind(first,"<FocusIn>",on_focus,add="+")
+            try:
+                key(root,symbol)
+                settle(root,.55)
+            finally:
+                tk.Misc.unbind(first,"<FocusIn>",binding)
+            assert len(elapsed)==1, (symbol, closed, elapsed)
+            print("FOCUS RETURN MS",prefix,symbol,elapsed[0],flush=True)
             assert not errors, errors
             assert len(mapped)==index and len(closed)==1 and not root.running
             print("RETURN TARGET",prefix,symbol,root.focus_get(),first,flush=True)
