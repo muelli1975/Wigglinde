@@ -169,6 +169,10 @@ class StandardTests(unittest.TestCase):
             self.assertEqual(style.layout(name)[0][0], "Standard04.normal")
             self.assertEqual(button.bindtags()[0], "Standard04Keys")
             self.assertEqual(button.bindtags().count("Standard04Keys"), 1)
+            self.assertEqual(name, "DialogAction.TButton")
+            self.assertNotIn("DialogAction.border", style.element_names())
+            for event in ("<ButtonPress-1>", "<FocusOut>", "<KeyPress>"):
+                self.assertFalse(button.bind(event), event)
             self.assertEqual(int(style.lookup(name, "width")), -11)
             self.assertEqual(tuple(map(int, root.tk.splitlist(style.lookup(name, "padding")))), (9, 5))
             size = (button.winfo_width(), button.winfo_height())
@@ -189,6 +193,32 @@ class StandardTests(unittest.TestCase):
                     self.assertEqual(len(hits) - count, int(not disabled), (source, key))
             button.destroy()
         self.assertFalse(self.errors, self.errors)
+
+    def test_dialog_actions_without_application(self):
+        spec = spec_from_file_location("dialog_buttons", ADAPTER / "dialog_buttons.py")
+        buttons = module_from_spec(spec)
+        spec.loader.exec_module(buttons)
+        try:
+            root = self.tk.Tk()
+        except self.tk.TclError as exc:
+            self.skipTest(str(exc))
+        self.addCleanup(root.destroy)
+        top = self.tk.Toplevel(root)
+        hits = []
+        button = buttons.DialogButton(top, text="OK", command=lambda: hits.append(1))
+        button.pack()
+        top.update()
+        button.focus_force()
+        top.update()
+        self.assertNotIn("Standard04Keys", button.bindtags())
+        for disabled in (False, True):
+            button.state(["disabled" if disabled else "!disabled"])
+            for key in ("Return", "space"):
+                count = len(hits)
+                button.event_generate("<KeyPress-%s>" % key)
+                button.event_generate("<KeyRelease-%s>" % key)
+                root.update()
+                self.assertEqual(len(hits) - count, int(not disabled))
 
     def test_long_popup_preserves_selection(self):
         root = self.window()
