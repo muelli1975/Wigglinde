@@ -396,7 +396,7 @@ def run(app_dir,report_path):
     assert hashlib.sha1(b'blob '+str(sound.stat().st_size).encode()+b'\0'+sound.read_bytes()).hexdigest()=='260fb0d49982873a13dabd750b997448acb675ca'
     for language in ['English','Deutsch']:
         gui.language.set(language);gui._language_changed();gui.update()
-        assert set(gui.format_menu.cget('values'))=={'MP4','GIF','AVIF',gui.tr('png')}
+        assert list(gui.format_menu.cget('values'))==['MP4','GIF','AVIF',gui.tr('png')]
         def geometry_snapshot():
             return [(w.winfo_rootx(),w.winfo_rooty(),w.winfo_width(),w.winfo_height()) for w in gui.controls]
         baseline=geometry_snapshot();device_before=gui.device.get()
