@@ -48,11 +48,36 @@ def memory_failure(error):
         'not enough memory','0x8007000e','e_outofmemory','nicht genügend speicher','nicht genug speicher'])
 
 
+def expire_logs(folder):
+    """Remove only this application's stale diagnostics, never follow links."""
+    import re
+    import time
+    try:
+        if folder.is_symlink() or getattr(folder, "is_junction", lambda: False)():
+            return
+        cutoff = time.time() - 86400
+        for path in folder.iterdir():
+            try:
+                if not re.fullmatch('(?:wigglinde\\.jsonl|errors\\.log)(?:\\.[1-3])?', path.name):
+                    continue
+                if path.is_file() and not path.is_symlink() and path.stat().st_mtime < cutoff:
+                    with path.open('rb') as stream:
+                        header = stream.readline(4096)
+                    if not (b'"run_id":' in header and (b'"event":' in header or b'"schema_version":' in header)):
+                        continue
+                    path.unlink()
+            except OSError:
+                continue
+    except OSError:
+        # Cleanup must not prevent startup on read-only or disconnected storage.
+        return
+
+
 class LocalLogs:
     def __init__(self,app_dir,max_bytes=MAX_LOG_BYTES,backups=LOG_BACKUPS):
         self.folder=Path(app_dir)/'logs';self.folder.mkdir(exist_ok=True,parents=True);self.handlers={}
         for key,name in [('events','wigglinde.jsonl'),('errors','errors.log')]:
-            handler=RotatingFileHandler(self.folder/name,maxBytes=max_bytes,backupCount=backups,encoding='utf-8',errors='backslashreplace')
+            handler=RotatingFileHandler(self.folder/name,maxBytes=max_bytes,backupCount=backups,delay=True,encoding='utf-8',errors='backslashreplace')
             handler.setFormatter(logging.Formatter('%(message)s'));self.handlers[key]=handler
 
     def write(self,key,data):

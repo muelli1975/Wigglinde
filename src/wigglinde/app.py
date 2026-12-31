@@ -13,7 +13,7 @@ from . import __version__,theme as T
 from .titlebar import install_tk_titlebars
 from .devices import graphics_adapters
 from .models import DEFAULT_MODEL,MODELS
-from .diagnostics import error_message
+from .diagnostics import error_message, expire_logs
 from .batch_worker import BatchProcess
 from .i18n import tr,message,TEXT
 from .export_options import WiggleOptions
@@ -73,6 +73,7 @@ class WigglindeApp(ctk.CTk):
         self.attributes("-alpha", 0.0)
         install_tk_titlebars(self)
         self.app_dir=Path(app_dir or app_directory());self.settings_path=self.app_dir/'settings.json'
+        expire_logs(self.app_dir / 'logs')
         icon=self.app_dir/'assets/wigglinde.ico'
         if sys.platform=='win32' and icon.is_file():self.iconbitmap(default=str(icon))
         elif icon.is_file():
