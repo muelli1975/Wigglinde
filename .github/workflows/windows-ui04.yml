@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   windows-test:
-    if: contains(github.event.head_commit.message, '[ui05-test]')
+    if: github.event.repository.private == false && contains(github.event.head_commit.message, '[ui05-test]')
     runs-on: windows-2025
     timeout-minutes: 65
     env:
@@ -20,6 +20,8 @@ jobs:
     - uses: actions/setup-python@v5
       with:
         python-version: 3.12.10
+    - name: Check missing actions, language, response, focus and duplicate events
+      run: python tests/test_ui_actions.py
     - run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
       shell: powershell
     - run: python tests/ui_prepare.py src/wigglinde/ui_standard.py
@@ -44,7 +46,8 @@ jobs:
       name: Set up desktop capture
     - name: Normal EXE starts, restarts and repeated F1 in all three DPI modes
       run: python tests/ui_launch.py Wigglinde 1.2
-    - run: python tests/ui_windows.py Wigglinde 1.2
+    - if: always() && hashFiles('ui-package/build.json') != ''
+      run: python tests/ui_windows.py Wigglinde 1.2
       name: Check packaged EXE geometry, dialogs and interaction in both languages
       env:
         UI05_REUSE: '1'
