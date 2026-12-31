@@ -34,6 +34,13 @@ jobs:
     - uses: muelli1975/StereoFine/.github/actions/package-navigation@0439d881fc5f8c8fe6c15ae178dea31f6728a474
       with:
         token: ${{ github.token }}
+    - name: Measure Escape to foreground and focus return in the verified regular EXE
+      shell: pwsh
+      env:
+        PYTHONUTF8: '1'
+      run: |
+        Move-Item -LiteralPath ui-unpacked -Destination module-check
+        python -u tests/ui_regular.py Wigglinde 1.2
   response:
     if: github.event.repository.private == false && contains(github.event.head_commit.message, '[response-test]')
     runs-on: windows-2022
