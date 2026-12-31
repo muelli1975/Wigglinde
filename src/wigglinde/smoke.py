@@ -73,13 +73,17 @@ def check_gui_worker(gui,source,app_dir):
         worst=None
         while gui.running and time.monotonic()<deadline:
             entered=time.monotonic()
-            stage=gui.status_value[0]
+            stage,details=gui.status_value
+            cpu=time.thread_time()
             gui.update()
+            update_cpu=time.thread_time()-cpu
             now=time.monotonic()
             gap=now-last
             if worst is None or gap>worst['gap']:
                 worst=dict(gap=gap, before_update=entered-last, in_update=now-entered,
-                           previous_stage=stage, next_stage=gui.status_value[0])
+                           previous_stage=stage, next_stage=gui.status_value[0],
+                           previous_step=details.get('text'), next_step=gui.status_value[1].get('text'),
+                           update_thread_cpu_seconds=update_cpu)
             last=now
             time.sleep(.02)
         assert worst is not None, 'No GUI heartbeat observed'

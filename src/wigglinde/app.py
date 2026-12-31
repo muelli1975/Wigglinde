@@ -395,7 +395,10 @@ class WigglindeApp(ctk.CTk):
             while True:
                 kind,payload=self.events.get_nowait()
                 if kind=='file':self.last_file=payload[:105];self.current.configure(text=self.last_file)
-                elif kind=='progress' and not self.cancel_event.is_set():self._set_status('pipeline',text=payload[0]);self.progress.set(payload[1])
+                elif kind=='progress' and not self.cancel_event.is_set():
+                    if self.status_value != ('pipeline', {'text': payload[0]}):
+                        self._set_status('pipeline',text=payload[0])
+                    self.progress.set(payload[1])
                 elif kind=='done':
                     completed,errors,cancelled,diagnosis=payload;self.running=False;self.error_count=len(errors);self._set_busy(False)
                     self._set_status('cancelled' if cancelled else 'diagnosed' if diagnosis else 'finished',count=completed)
@@ -412,7 +415,11 @@ class WigglindeApp(ctk.CTk):
                             load=f"{diagnosis['stage_seconds'].get('model_load',0):.2f}",
                             ram=peak('main_rss_bytes'),gpu=peak('gpu_process_local_usage_bytes')),parent=self)
         except queue.Empty:pass
-        if self.running:self.elapsed_seconds=int(time.monotonic()-self.started);self._show_elapsed()
+        if self.running:
+            elapsed = int(time.monotonic()-self.started)
+            if elapsed != self.elapsed_seconds:
+                self.elapsed_seconds = elapsed
+                self._show_elapsed()
         self.after(100,self._poll)
     def _close(self):
         if self.running:self._cancel();self.after(150,self._close);return
