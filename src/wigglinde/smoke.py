@@ -359,7 +359,7 @@ def run(app_dir,report_path):
     menu,=[w for w in gui.controls if getattr(w,"_variable",None) is gui.device]
     label=menu._text_label
     longest=max(gui.adapters,key=lambda name:gui.tk.call("font","measure",label.cget("font"),name))
-    def check_label():
+    def check_label(label=menu._text_label):
         import tkinter as tk
         original=gui.device.get()
         try:
