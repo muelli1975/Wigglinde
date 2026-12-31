@@ -41,7 +41,7 @@ def check(folder, dpi, lang):
         root.input_file.set(str(folder/"missing.png"))
         settle(root,.12)
         first = root.start
-        normal = walk("single",first)
+        normal = walk("single",root.file_entry._entry)
         assert root.diagnose_button in normal and first in normal
         mapped = []
         def record(event):
@@ -50,7 +50,11 @@ def check(folder, dpi, lang):
         root.bind_all("<Map>",record,add="+")
         returned = []
         for index,symbol in enumerate(("Return","KP_Enter","space"),1):
-            first.focus_set()
+            # CTkButton.focus_set redirects to its label. Traverse to the
+            # frame bound to the real keyboard actions instead.
+            root.file_entry._entry.focus_set()
+            for _ in range(normal.index(first)):
+                key(root,"Tab")
             settle(root,.12)
             assert root.focus_get() is first
             closed = []
@@ -76,7 +80,7 @@ def check(folder, dpi, lang):
             returned.append(root.focus_get() is first)
         root.running = True
         root._set_busy(True)
-        root.stop.focus_set()
+        key(root,"Tab")
         settle(root,.12)
         for shift in (False,True):
             key(root,"Tab",shift)
@@ -87,7 +91,7 @@ def check(folder, dpi, lang):
         assert root.cancel_event.is_set() and root.stop.cget("state")=="disabled"
         root.running = False
         root._set_busy(False)
-        assert walk("restored",first)==normal
+        assert walk("restored",root.file_entry._entry)==normal
         assert not errors, errors
         assert all(returned), returned
     finally:
