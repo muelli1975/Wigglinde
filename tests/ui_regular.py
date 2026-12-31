@@ -8,12 +8,12 @@ from PIL import ImageChops
 
 # Client-relative button rectangles from a separate geometry check at 1920x1080.
 # Reject unexpected layouts, wrong hits and mismatched dialog titles.
-CASES = {(96, 'de'): {'Auswählen': [680, 65, 110, 30]},
- (96, 'en'): {'Choose': [680, 65, 110, 30]},
- (120, 'de'): {'Auswählen': [849, 81, 138, 38]},
- (120, 'en'): {'Choose': [849, 81, 138, 38]},
- (144, 'de'): {'Auswählen': [1020, 98, 165, 45]},
- (144, 'en'): {'Choose': [1020, 98, 165, 45]}}
+CASES = {(96, 'de'): {'Auswählen': [686, 64, 110, 28]},
+ (96, 'en'): {'Choose': [686, 64, 110, 28]},
+ (120, 'de'): {'Auswählen': [857, 80, 138, 35]},
+ (120, 'en'): {'Choose': [857, 80, 138, 35]},
+ (144, 'de'): {'Auswählen': [1029, 96, 165, 42]},
+ (144, 'en'): {'Choose': [1029, 96, 165, 42]}}
 PICKER = {'DepthTricia': ('Einzelbild auswählen','Choose a single image'),
           'Wigglinde': ('SBS-Bild auswählen','Choose SBS image')}
 
