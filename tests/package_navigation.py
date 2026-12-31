@@ -30,6 +30,25 @@ def check(folder, dpi, lang):
         prefix = f"{dpi}-{lang}"
         assert u.GetDpiForWindow(ctypes.c_void_p(root.winfo_id()))==dpi and root.locale==lang
         assert root.focus_displayof() is not None
+        from control_states import check_states
+        # Exercise the five inputs of the shipped application. Change only
+        # the disposable session, then restore it before testing traversal.
+        assert root.standard.get() and root._kind()=="MP4"
+        fields = (root.file_entry, root.folder_entry, root.own_entry,
+                  root.duration_entry, root.cycles_entry)
+        initial = tuple(field.get() for field in fields)
+        root.standard.set(False)
+        root._dependencies()
+        settle(root,.2)
+        try:
+            for i, field in enumerate(fields):
+                check_states(field, field._entry, f"Wigglinde-{prefix}-field{i}", 0)
+        finally:
+            root.standard.set(True)
+            root._dependencies()
+            settle(root,.2)
+        assert initial == tuple(field.get() for field in fields)
+        assert root.own_entry.cget("state") == "disabled" and not errors
         def walk(label, first):
             path = cycle(root, first, prefix+"-"+label)
             expected = {getattr(w, "_entry", w) for w in root.controls+[root.stop]
