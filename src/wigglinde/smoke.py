@@ -313,7 +313,7 @@ def run(app_dir,report_path):
     assert latest['run_id']==diagnosis['run_id'] and latest['status']=='passed'
     processor.close()
     assert hashlib.sha256(source.read_bytes()).hexdigest()==before
-    for height in (720,1080,2160):assert WiggleOptions(video_height=height).output_size(3840,2160)==(round(height*16/9),height)
+    for height in (720,1080,1440,2160):assert WiggleOptions(video_height=height).output_size(3840,2160)==(round(height*16/9),height)
     for side in (512,640,800,1024):assert max(WiggleOptions(format='gif',gif_long_side=side).output_size(3840,2160))==side
     # Every additional estimator runs through the actual packaged CPU/RVS path.
     png_result=next(r for r in results if "depth_export" in r)
@@ -481,6 +481,16 @@ def run(app_dir,report_path):
             gui.cycles.set(count)
         for kind in ['GIF',gui.tr('png'),'AVIF','MP4']:
             gui.kind.set(kind);gui._format_changed();gui._wiggle_options().validate()
+            if kind != 'GIF':
+                heights = ['720', '1080', '1440', '2160']
+                assert gui.size_menu.cget('values') == heights
+                original_height = gui.size.get()
+                field = {'MP4': 'video_height', 'AVIF': 'avif_height', 'PNG': 'png_height'}[gui._kind()]
+                for value in [*heights, original_height]:
+                    gui.size_menu._dropdown_menu.invoke(heights.index(value))
+                    assert gui.size.get() == value
+                    saved = json.loads(gui.settings_path.read_text(encoding='utf-8'))['wiggle']
+                    assert saved[field] == int(value)
             for device_label in [device_before,longest]:
                 gui.device.set(device_label);gui.update()
                 assert geometry_snapshot()==baseline

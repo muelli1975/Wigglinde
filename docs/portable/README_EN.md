@@ -33,10 +33,10 @@ images are reduced with Lanczos before depth estimation.
 
 | Format | Maximum size | Frame rate | Playback |
 | --- | --- | --- | --- |
-| MP4 | 720 / 1080 / 2160 pixels high | 30 / 60 fps | Selectable cycle count (default: 5) |
-| AVIF | 720 / 1080 / 2160 pixels high | 30 / 60 fps | Infinite loop; quality 60, 4:2:0 |
+| MP4 | 720 / 1080 / 1440 / 2160 pixels high | 30 / 60 fps | Selectable cycle count (default: 5) |
+| AVIF | 720 / 1080 / 1440 / 2160 pixels high | 30 / 60 fps | Infinite loop; quality 60, 4:2:0 |
 | GIF | 512 / 640 / 800 / 1024 pixels on the long edge | 10 / 15 / 20 / 25 fps | Infinite loop |
-| PNG sequence | 1080 / 2160 pixels high | 30 / 60 fps | One numbered cycle |
+| PNG sequence | 720 / 1080 / 1440 / 2160 pixels high | 30 / 60 fps | One numbered cycle |
 
 Size and frame rate are remembered separately for each format; cycle duration is shared.
 Cycle duration is adjustable from 0.5 to 30 seconds. Motion is sinusoidal, without

@@ -16,7 +16,7 @@ from .models import DEFAULT_MODEL,MODELS
 from .diagnostics import error_message, expire_logs
 from .batch_worker import BatchProcess
 from .i18n import tr,message,TEXT
-from .export_options import WiggleOptions
+from .export_options import WIGGLE_HEIGHTS, WiggleOptions
 from .processor import collect_files,EXTENSIONS
 
 def app_directory():
@@ -226,7 +226,10 @@ class WigglindeApp(ctk.CTk):
         self.stop=ui_widgets.CTkButton(footer,role="danger",text=self.tr('cancel'),command=self._cancel,width=120,height=30,state='disabled');self.stop.grid_propagate(False);self.stop.grid(row=0,column=2)
 
     def _kind(self):return self.kind.get() if self.kind.get() in ('MP4','GIF','AVIF') else 'PNG'
-    def _sizes(self):return {'MP4':['720','1080','2160'],'GIF':['512','640','800','1024'],'PNG':['1080','2160'],'AVIF':['720','1080','2160']}[self._kind()]
+    def _sizes(self):
+        if self._kind() == 'GIF':
+            return ['512', '640', '800', '1024']
+        return [str(height) for height in WIGGLE_HEIGHTS]
     def _rates(self):return ['10','15','20','25'] if self._kind()=='GIF' else ['30','60']
     def _format_changed(self,*_):
         # The menu variable already holds the new format; capture the old one first.
