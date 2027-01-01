@@ -16,7 +16,7 @@ def working_rgb(source):
     from PIL import ImageCms
     import io
     if getattr(source, "n_frames", 1) != 1:
-        raise ValueError("Ein Einzelbild wählen. / Select a still image.")
+        raise ValueError("Ein Einzelbild wählen.")
     profile = source.info.get("icc_profile")
     image = ImageOps.exif_transpose(source)
     if image.mode.startswith("I;16"):

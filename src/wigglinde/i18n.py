@@ -54,6 +54,7 @@ TEXT = {
 
 # The pipeline also remains usable from development tools without a UI locale.
 MESSAGES = {
+    "Ein Einzelbild wählen.": "Select a still image.",
     'Tiefenkarten speichern': 'Saving depth maps',
     'Bild vorbereiten': 'Preparing image',
     'Tiefenkarte links berechnen': 'Estimating left depth map',
