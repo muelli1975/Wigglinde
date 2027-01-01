@@ -1,5 +1,6 @@
 """Only prepare the pinned runtime in a fresh CI workspace."""
 import json
+import shutil
 import os
 from pathlib import Path
 import sys
@@ -16,3 +17,4 @@ plan = json.loads(PLAN.read_text(encoding="utf-8"))
 if plan['tag'] != TAG or plan['repository'] != "muelli1975/" + APP:
     raise ValueError("Unexpected runtime")
 download(plan, "Wigglinde_1.1_Windows_x64.zip", False)
+shutil.copy2("assets/wigglinde.ico", "portable/Wigglinde/assets/wigglinde.ico")

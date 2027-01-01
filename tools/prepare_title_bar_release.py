@@ -77,8 +77,19 @@ def repackage(name, executable, mac):
     packaged = CArchiveReader(str(frozen)).open_embedded_archive('PYZ.pyz')
     assert 'wigglinde.app_dialogs' in packaged.toc
     shutil.copy2(frozen, binary)
+    # The reused runtime contains the previous version's artwork.
+    icon = ROOT / 'assets/wigglinde.ico'
+    shutil.copy2(icon, APPLICATION / 'assets/wigglinde.ico')
     if mac:
+        import plistlib
+        from PIL import Image
         app = APPLICATION / BUNDLE
+        plist = app / 'Contents/Info.plist'
+        settings = plistlib.loads(plist.read_bytes())
+        settings['CFBundleIconFile'] = 'Wigglinde.icns'
+        with Image.open(icon) as source:
+            source.save(app / 'Contents/Resources/Wigglinde.icns')
+        plist.write_bytes(plistlib.dumps(settings))
         run('codesign', '--force', '--sign', '-', app)
         run('codesign', '--verify', '--deep', '--strict', app)
 

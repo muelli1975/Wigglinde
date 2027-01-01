@@ -105,6 +105,12 @@ def interact(row, proc, name):
             dh, visible, _ = wait_for(single_dialog,5)
             elapsed = round(time.monotonic()-start,3)
             time.sleep(.6)
+            from ui_icons import check_icon
+            # Common file pickers are owned by the operating system.
+            class_name = c.create_unicode_buffer(128)
+            u.GetClassNameW(dh, class_name, len(class_name))
+            if class_name.value == 'TkTopLevel':
+                check_icon(dh, APP, dpi, visible)
             bounds = box(dh)
             capture(f'{name}-dialog-{len(row["dialogs"])}',bounds)
             row['dialogs'].append([label,visible,elapsed,bounds,hit])

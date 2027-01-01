@@ -81,7 +81,10 @@ class WigglindeApp(ctk.CTk):
         self.app_dir=Path(app_dir or app_directory());self.settings_path=self.app_dir/'settings.json'
         expire_logs(self.app_dir / 'logs')
         icon=self.app_dir/'assets/wigglinde.ico'
-        if sys.platform=='win32' and icon.is_file():self.iconbitmap(default=str(icon))
+        if sys.platform=='win32' and icon.is_file():
+            self._window_icon_path = str(icon)
+            self.iconbitmap(default=str(icon))
+            self.iconbitmap(str(icon))
         elif icon.is_file():
             from PIL import Image,ImageTk
             with Image.open(icon) as image:self._window_icon=ImageTk.PhotoImage(image.convert('RGBA'),master=self)
