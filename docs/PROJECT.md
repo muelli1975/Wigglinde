@@ -104,8 +104,7 @@ Gewählter Modellansatz: Lite Any Stereo V2. Nach praktischem Vergleich wird fü
 Test 5 ausschließlich LAS2-H verwendet, mit vier Iterationen und Float32.
 Berechnungsgerät CPU/DirectML bleibt ausdrücklich wählbar, ohne automatische Umschaltung. Die erste Testversion
 verwendet LAS2-M als ONNX und RVS auf der CPU. Der frühere native Forschungsversuch
-und RVS-Vergleich stehen in `RVS_COMPARISON.md`. Der CLI-Adapter für
-C-FoundationStereo-S bleibt ausschließlich als historischer Entwicklungsvergleich.
+und RVS-Vergleich stehen in `RVS_COMPARISON.md`. Die Anwendung bietet LAS2-H und IGEV++ Middlebury an.
 Nach positivem Sichtvergleich ist RVS die bevorzugte Richtung für die Rendererarbeit.
 Die gemessene CPU-Laufzeit soll gezielt verbessert werden, bei gleicher Renderqualität.
 

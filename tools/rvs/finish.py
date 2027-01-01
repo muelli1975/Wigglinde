@@ -5,7 +5,7 @@ import numpy as np
 from PIL import Image,ImageDraw,ImageFont
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
 from wigglinde.stereo import StereoScene
-from wigglinde.render import _srgb,ViewRenderer
+from reference import _srgb,ViewRenderer
 root=Path(sys.argv[1]).resolve();work=root/'rvs-check';out=work/'Ergebnis';out.mkdir(exist_ok=True)
 scene=StereoScene.load(work/'scene.npz');h,w=scene.left.shape[:2]
 old=[];new=[]

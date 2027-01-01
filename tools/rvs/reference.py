@@ -9,7 +9,38 @@ import math
 
 import numpy as np
 
-from .stereo import StereoScene, consistency
+from wigglinde.stereo import StereoScene
+
+
+def sample_horizontal(values, x):
+    """Bilinear 1-D lookup; no clamping an out-of-image match into validity."""
+    height, width = values.shape
+    finite = np.isfinite(x)
+    safe = np.clip(np.where(finite, x, 0), 0, width - 1)
+    low = np.floor(safe).astype(np.int64)
+    high = np.minimum(low + 1, width - 1)
+    rows = np.arange(height)[:, None]
+    fraction = safe - low
+    a, b = values[rows, low], values[rows, high]
+    # At integer coordinates an invalid neighbour has zero contribution.
+    out = np.where(fraction == 0, a, a * (1 - fraction) + b * fraction)
+    valid = finite & (x >= 0) & (x <= width - 1) & np.isfinite(out)
+    return out, valid
+
+
+def consistency(left_disparity, right_disparity, tolerance=1.0):
+    """Left/right agreement, not a confidence output supplied by the model."""
+    if left_disparity.shape != right_disparity.shape or left_disparity.ndim != 2:
+        raise ValueError("Disparitätskarten müssen dieselbe zweidimensionale Form haben.")
+    if not np.isfinite(tolerance) or tolerance <= 0:
+        raise ValueError("Konsistenztoleranz muss positiv sein.")
+    x = np.arange(left_disparity.shape[1], dtype=np.float32)[None, :]
+    at_right, valid_left = sample_horizontal(right_disparity, x - left_disparity)
+    at_left, valid_right = sample_horizontal(left_disparity, x + right_disparity)
+    valid_left &= np.isfinite(left_disparity)
+    valid_right &= np.isfinite(right_disparity)
+    return (valid_left & (np.abs(left_disparity - at_right) <= tolerance),
+            valid_right & (np.abs(right_disparity - at_left) <= tolerance))
 
 
 def _linear(rgb):
@@ -90,10 +121,3 @@ class ViewRenderer:
             output[start:end] = _srgb(color_sum).reshape(n, w, 3)
             coverage[start:end] = covered.reshape(n, w)
         return RenderedView(output, coverage)
-
-
-def lenticular_positions(count):
-    """Uniform view positions; no wiggle timing is baked into lenticular views."""
-    if type(count) is not int or count < 2:
-        raise ValueError("Mindestens zwei Ansichten erforderlich.")
-    return np.linspace(0, 1, count).tolist()

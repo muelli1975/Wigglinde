@@ -22,9 +22,15 @@ class StereoModelTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'model family'):LiteAnyStereo(p)
 
     def test_igev_padding_preserves_rgb_and_removes_only_temporary_offset(self):
+        self.check_padding(IGEVMiddlebury)
+
+    def test_las2_padding_preserves_rgb_and_removes_only_temporary_offset(self):
+        self.check_padding(LiteAnyStereo)
+
+    def check_padding(self, adapter):
         import threading
-        model=IGEVMiddlebury.__new__(IGEVMiddlebury);model.lock=threading.Lock();model.active=None
-        left=np.arange(35*101*3,dtype=np.uint8).reshape(35,101,3);right=left.copy();offset=7
+        model=adapter.__new__(adapter);model.lock=threading.Lock();model.active=None
+        left=np.arange(35*101*3,dtype=np.uint8).reshape(35,101,3);right=left[:,::-1].copy();offset=7
         class Session:
             def run(self,outputs,inputs,run_options):
                 self.inputs=inputs
@@ -36,3 +42,4 @@ class StereoModelTests(unittest.TestCase):
             result=model.predict(left,right,offset,lambda:False)
         np.testing.assert_array_equal(result,np.full((35,101),-2,np.float32))
         np.testing.assert_array_equal(model.session.inputs['left'][0,:,14:49,17:118].transpose(1,2,0),left)
+        np.testing.assert_array_equal(model.session.inputs['right'][0,:,14:49,10:111].transpose(1,2,0),right)

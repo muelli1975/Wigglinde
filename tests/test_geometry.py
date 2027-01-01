@@ -5,9 +5,10 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
-from wigglinde.model import prepare_pair
-from wigglinde.render import ViewRenderer, lenticular_positions
-from wigglinde.stereo import StereoScene, consistency, load_sbs
+from tools.rvs.reference import ViewRenderer, consistency
+from wigglinde.export_options import WiggleOptions
+from wigglinde.processor import read_pair
+from wigglinde.stereo import StereoScene
 
 
 def layer_reference(t):
@@ -73,19 +74,7 @@ class GeometryTests(unittest.TestCase):
         self.assertFalse(right_ok[:, -3:].any())
         self.assertTrue(right_ok[:, :-3].all())
 
-    def test_preprocessing_preserves_source_pixels_and_explicit_offset(self):
-        rng = np.random.default_rng(1)
-        left = rng.integers(0, 256, (37, 65, 3), dtype=np.uint8)
-        right = left[:, ::-1].copy()
-        a, b, crop = prepare_pair(left, right, 7)
-        self.assertEqual(a.shape, (1, 3, 64, 416))
-        self.assertEqual(a.shape, b.shape)
-        mean = np.array([0.485, 0.456, 0.406])
-        std = np.array([0.229, 0.224, 0.225])
-        restored = np.rint((a[0].transpose(1, 2, 0)[crop] * std + mean) * 255).astype(np.uint8)
-        np.testing.assert_array_equal(restored, left)
-
-    def test_sbs_layout_is_explicit_and_original_file_is_unchanged(self):
+    def test_full_sbs_order_and_original_file_are_preserved(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "stereo.png"
             image = np.zeros((8, 24, 3), np.uint8)
@@ -93,20 +82,16 @@ class GeometryTests(unittest.TestCase):
             image[:, 12:] = [0, 255, 0]
             Image.fromarray(image).save(path)
             original = path.read_bytes()
-            left, right = load_sbs(path)
-            self.assertEqual(left.shape, (8, 12, 3))
-            wide_left, _ = load_sbs(path, "half-sbs")
-            self.assertEqual(wide_left.shape, (8, 24, 3))
-            swapped, _ = load_sbs(path, swap=True)
-            np.testing.assert_array_equal(swapped, right)
+            (left, right), original_size, size = read_pair(path, WiggleOptions())
+            self.assertEqual(original_size, (12, 8))
+            self.assertEqual(size, original_size)
+            np.testing.assert_array_equal(left, image[:, :12])
+            np.testing.assert_array_equal(right, image[:, 12:])
             self.assertEqual(path.read_bytes(), original)
             high_depth = Path(temp) / "sixteen_bit.png"
             Image.fromarray(np.full((8, 24), 65535, np.uint16)).save(high_depth)
-            high_left, high_right = load_sbs(high_depth)
+            (high_left, high_right), _, _ = read_pair(high_depth, WiggleOptions())
             self.assertTrue(np.all(high_left == 255) and np.all(high_right == 255))
-
-    def test_lenticular_views_are_uniform(self):
-        np.testing.assert_allclose(lenticular_positions(5), [0, 0.25, 0.5, 0.75, 1])
 
 
 if __name__ == "__main__":
