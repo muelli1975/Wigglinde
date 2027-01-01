@@ -52,6 +52,21 @@ def interact(row, proc, name):
                 f"picker moved: {measured}")
         buttons = {measured["label"]:measured["rect"]}
     print("PICKER AREA",dpi,lang,screen,size,[cr.right,cr.bottom],buttons,flush=True)
+    # Observe the OS placement first. Move only this separate interaction
+    # run into view without changing size, Z order, focus or the application.
+    row['system_frame'] = box(h)
+    if not inside(row['system_frame'], screen):
+        x, y, right, bottom = row['system_frame']
+        native = W.RECT()
+        require(u.GetWindowRect(h, c.byref(native)), 'window rect')
+        dx = max(work.left - x, min(0, work.right - right))
+        dy = max(work.top - y, min(0, work.bottom - bottom))
+        print('INTERACTION ONLY', name, row['system_frame'], screen, dx, dy, flush=True)
+        require(u.SetWindowPos(h, 0, native.left + dx, native.top + dy, 0, 0,
+                               0x0001 | 0x0004 | 0x0010), 'position for input')
+        wait_for(lambda: inside(box(h), screen))
+        origin = W.POINT()
+        require(u.ClientToScreen(h, c.byref(origin)), 'new client origin')
     row.update(frame=box(h), client=[cr.right,cr.bottom], dialogs=[])
     require(monitor(h)==u.GetDpiForWindow(h)==dpi and inside(row['frame'],screen),'incorrect DPI or frame')
     require(row['client']==size and focused(h),f'expected {size} and foreground, actual {row}')
@@ -116,9 +131,6 @@ def run(dpi,lang):
     name = f'regular-{dpi}-{lang}'
     row = dict(dpi=dpi, language=lang, build=build)
     folder = exe.parent
-    if APP=='DiaDoris':
-        folder=Path(os.environ['LOCALAPPDATA'])/'StereoTools'/APP
-        folder.mkdir(exist_ok=True,parents=True)
     (folder/'settings.json').write_text(json.dumps(dict(language=lang,schema_version=2)),encoding='utf-8')
     u.SetCursorPos(4,4)
     proc = subprocess.Popen([str(exe)],cwd=exe.parent)
