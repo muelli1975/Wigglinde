@@ -15,6 +15,49 @@ from ui_display import info, scale, u
 from keyboard_navigation import cycle, key, settle, visible
 
 
+def check_devices(root, dpi, lang):
+    """Measure every adapter as drawn, also when the panel hides the menu edge."""
+    from tkinter import font
+    menu, = [item for item in root.controls
+             if hasattr(item, "_dropdown_menu") and item.cget("variable") is root.device]
+    label = menu._text_label
+    choices = tuple(root.adapters)
+    assert tuple(menu.cget("values")) == choices and "CPU" in choices
+    original = menu.get()
+    bounds = (menu.winfo_x(), menu.winfo_y(), menu.winfo_width(), menu.winfo_height())
+    face = font.Font(root=root, font=label.cget("font"))
+    measurements = []
+    try:
+        for value in choices:
+            root.device.set(value)
+            settle(root, .12)
+            visible(menu)
+            assert menu.get() == label.cget("text") == value
+            assert bounds == (menu.winfo_x(), menu.winfo_y(), menu.winfo_width(), menu.winfo_height())
+            width = label.winfo_width() - 6
+            needed = face.measure(value)
+            wrap = label.winfo_pixels(label.cget("wraplength"))
+            lines = int(label.cget("height")) or 1
+            print("DEVICE LABEL", dpi, lang, value, bounds, width, needed, lines, flush=True)
+            assert width > 0 and label.winfo_height() >= face.metrics("linespace") * lines
+            assert label.winfo_reqwidth() <= label.winfo_width()
+            if needed > width:
+                assert lines > 1 and 0 < wrap <= width
+                # Ask the same Tk renderer for the unconstrained wrapped height.
+                test = label.__class__(root, text=value, font=label.cget("font"),
+                                       wraplength=wrap, padx=0, pady=0, bd=0, highlightthickness=0)
+                try:
+                    assert test.winfo_reqheight() <= label.winfo_height()
+                finally:
+                    test.destroy()
+            measurements.append([needed, width])
+    finally:
+        root.device.set(original)
+        settle(root, .12)
+    assert menu.get() == original
+    print("DEVICE FIT", dpi, lang, *bounds[2:], json.dumps(measurements, separators=(",", ":")), flush=True)
+
+
 def check(folder, dpi, lang):
     load_shipped()
     import tkinter as tk
@@ -30,6 +73,7 @@ def check(folder, dpi, lang):
         prefix = f"{dpi}-{lang}"
         assert u.GetDpiForWindow(ctypes.c_void_p(root.winfo_id()))==dpi and root.locale==lang
         assert root.focus_displayof() is not None
+        check_devices(root, dpi, lang)
         from control_states import check_states
         # Exercise the five inputs of the shipped application. Change only
         # the disposable session, then restore it before testing traversal.
