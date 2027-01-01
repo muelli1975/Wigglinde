@@ -20,6 +20,8 @@ if source=='portable':
     # Include only tracked files from the tested revision in the source snapshot.
     import subprocess
     snapshot = base / "source"
+    if snapshot.is_dir():
+        shutil.rmtree(snapshot)
     snapshot.mkdir()
     tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8")
     for item in tracked.strip(chr(0)).split(chr(0)):
@@ -28,9 +30,9 @@ if source=='portable':
                 len(path.parts) > 1 or path.name.startswith(".")):
             continue
         if path.is_file():
-            target = snapshot / path
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, target)
+            destination = snapshot / path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, destination)
     install(base)
     with zipfile.ZipFile(zipname,'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
         for file in base.rglob('*'):
