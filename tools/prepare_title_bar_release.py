@@ -93,6 +93,7 @@ def repackage(name, executable, mac):
     info['commit'] = os.environ['GITHUB_SHA']
     info_path.write_text(json.dumps(info, indent=2) + '\n', encoding='utf-8')
 
+    run(sys.executable, ROOT / 'scripts/portable_layout.py', APPLICATION, '--install')
     CANDIDATES.mkdir(exist_ok=True)
     archive = CANDIDATES / name
     if mac:

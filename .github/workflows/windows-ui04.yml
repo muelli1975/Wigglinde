@@ -100,7 +100,7 @@ jobs:
       timeout-minutes: 18
       run: python -I -B -u candidate-tests/tests/compare_package_outputs.py
     - uses: actions/upload-artifact@v4
-      if: always() && hashFiles('desktop-costs.json') != ''
+      if: (always() && hashFiles('desktop-costs.json') != '') && contains(github.event.head_commit.message, '[structure-test]') == false
       with:
         name: Wigglinde-Windows-response
         retention-days: 7
@@ -149,6 +149,7 @@ jobs:
         sparse-checkout: '**/*.py'
     - run: python3 checks/tests/package_manifest.py inventory-spec.json
     - uses: actions/upload-artifact@v4
+      if: contains(github.event.head_commit.message, '[structure-test]') == false
       with:
         name: ${{ github.event.repository.name }}-Windows-inventory
         path: inventory.json.gz
@@ -164,6 +165,7 @@ jobs:
     - uses: actions/checkout@v4
       with:
         persist-credentials: false
+    - run: python3 tests/test_portable_layout.py -v
     - run: python3 tests/test_ui_actions.py -v
     - run: python3 tests/test_log_retention.py -v
     - uses: actions/setup-python@v5
@@ -217,6 +219,7 @@ jobs:
     - run: python tests/ui_pack.py Wigglinde 1.2 "portable" ${{ env.BUILD_MODE }}
       name: Stage Windows test archive and SHA-256
     - uses: actions/upload-artifact@v4
+      if: contains(github.event.head_commit.message, '[structure-test]') == false
       with:
         name: Wigglinde-1.2-Windows-Test-${{ env.BUILD_MODE }}
         path: ui-package/
@@ -263,7 +266,7 @@ jobs:
         if-no-files-found: error
         retention-days: 14
         compression-level: 0
-      if: always()
+      if: (always()) && contains(github.event.head_commit.message, '[structure-test]') == false
     - name: Compare packaged files, installed sizes and notices
       if: env.BUILD_MODE == 'regular' && contains(github.event.head_commit.message, '[contents-test]')
       uses: muelli1975/StereoFine/.github/actions/package-inventory@904681470d8841a0b576007131139d88632d6fcf

@@ -1,5 +1,7 @@
 # Wigglinde 1.1
 
+[User guide](docs/portable/README_EN.md)
+
 [Downloads and SHA-256](https://github.com/muelli1975/Wigglinde/releases/tag/v1.1) · [Deutsch](README_DE.md)
 
 Wigglinde is a local tool for creating wiggle animations from already

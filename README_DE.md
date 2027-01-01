@@ -1,5 +1,7 @@
 # Wigglinde 1.1
 
+[Bedienungsanleitung](docs/portable/README_DE.md)
+
 [Downloads und SHA-256](https://github.com/muelli1975/Wigglinde/releases/tag/v1.1) · [English](README.md)
 
 Wigglinde ist ein lokales Programm, das Wiggle-Animationen aus bereits

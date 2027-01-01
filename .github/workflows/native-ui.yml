@@ -191,7 +191,7 @@ jobs:
         if-no-files-found: error
         retention-days: 1
         compression-level: 0
-      if: always() && env.EXE != ''
+      if: (always() && env.EXE != '') && contains(github.event.head_commit.message, '[structure-test]') == false
     - name: Compare packaged files, installed sizes and notices
       if: contains(github.event.head_commit.message, '[contents-test]')
       uses: muelli1975/StereoFine/.github/actions/package-inventory@8180e2369f1806952baff6fad9fa3ec97eee34f4

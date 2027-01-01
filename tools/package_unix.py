@@ -126,13 +126,8 @@ def main():
     from imageio_ffmpeg import get_ffmpeg_exe
     (notices / 'FFmpeg-build.txt').write_bytes(subprocess.check_output([get_ffmpeg_exe(), '-version']))
     download('https://raw.githubusercontent.com/FFmpeg/FFmpeg/n7.0.2/COPYING.GPLv3', notices / 'FFmpeg-GPL-3.0.txt')
-    for name in ('README.md', 'README_DE.md', 'BUILD.md'):
-        text = (ROOT / name).read_text(encoding='utf-8')
-        text = text.replace('](docs/', '](source/docs/').replace('](.github/', '](source/.github/')
-        (target / name).write_text(text, encoding='utf-8')
-    for name in ('LICENSE', 'THIRD_PARTY.md'):
-        shutil.copy2(ROOT / name, target / name)
-    shutil.copy2(ROOT / 'docs/releases' / f'{__version__}.md', target / 'CHANGELOG.md')
+    shutil.copy2(ROOT / 'THIRD_PARTY.md', target / 'THIRD_PARTY.md')
+    run(sys.executable, ROOT / 'scripts/portable_layout.py', target, '--install')
     source = target / 'source'
     for raw in subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).split(b'\0'):
         if raw:
