@@ -58,7 +58,7 @@ MESSAGES = {
     'Bild vorbereiten': 'Preparing image',
     'Tiefenkarte links berechnen': 'Estimating left depth map',
     'Tiefenkarte rechts berechnen': 'Estimating right depth map', 'Fertig': 'Finished',
-    'Das SBS-Bild muss zwei gleich breite Halbbilder enthalten.': 'The SBS image must contain two equally wide half images.',
+    'Das SBS-Bild muss zwei gleich breite Halbbilder enthalten.': 'The SBS image must contain two equally wide views.',
     'Die LAS2-Modelldatei ist beschädigt. Bitte das Programmpaket erneut entpacken.': 'The LAS2 model file is damaged. Please extract the application package again.',
     'MP4: 720, 1080 oder 2160 Pixel Bildhöhe wählen.': 'MP4: choose a height of 720, 1080 or 2160 pixels.',
     'PNG: 1080 oder 2160 Pixel Bildhöhe wählen.': 'PNG: choose a height of 1080 or 2160 pixels.',
