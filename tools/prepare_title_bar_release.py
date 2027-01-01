@@ -87,7 +87,7 @@ def repackage(name, executable, mac):
         plist = app / 'Contents/Info.plist'
         settings = plistlib.loads(plist.read_bytes())
         settings['CFBundleIconFile'] = 'Wigglinde.icns'
-        with Image.open(icon) as source:
+        with Image.open(ROOT / 'tools/macos/wigglinde.png') as source:
             source.save(app / 'Contents/Resources/Wigglinde.icns')
         plist.write_bytes(plistlib.dumps(settings))
         run('codesign', '--force', '--sign', '-', app)

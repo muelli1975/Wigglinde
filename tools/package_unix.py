@@ -56,7 +56,7 @@ def main():
     if sys.platform == 'darwin':
         from PIL import Image
         icon = ROOT / 'build/Wigglinde.icns'
-        with Image.open(ROOT / 'assets/wigglinde.ico') as image:
+        with Image.open(ROOT / 'tools/macos/wigglinde.png') as image:
             image.convert('RGBA').save(icon)
         command += ['--icon', str(icon), '--osx-bundle-identifier', 'org.stereotools.wigglinde']
     run(*command, 'launch.py')

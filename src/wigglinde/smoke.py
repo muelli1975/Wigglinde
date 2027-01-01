@@ -357,7 +357,7 @@ def run(app_dir,report_path):
     assert gui._wiggle_options().video_height==720 and gui.device.get()=='CPU'
     assert not gui.save_depth.get() and gui.depth_check.cget('text')==gui.tr('save_depth')
     icon=Path(app_dir)/'assets/wigglinde.ico'
-    assert hashlib.sha256(icon.read_bytes()).hexdigest()=='0c8a3539748d834a6532b41ead10e886f802238793f8a625960b40606cad747f'
+    assert hashlib.sha256(icon.read_bytes()).hexdigest()=='0b25195481c81b3f21beeec03930939a907652e0616d90d7ae179e32e74a2672'
     if sys.platform=='win32':assert gui._iconbitmap_method_called
     assert not hasattr(gui,'file_list')
     assert not hasattr(gui,'blending_method') and not hasattr(gui,'blending_menu')
