@@ -92,9 +92,7 @@ class WigglindeApp(ctk.CTk):
         left,top,right,bottom=screen_work_area(self);scale=self._get_window_scaling()
         width=min(820,max(780,int((right-left-32)/scale)))
         height=min(650,max(600,int((bottom-top-72)/scale)))
-        x=left+max(0,(right-left-round(width*scale))//2)
-        y=top+max(0,(bottom-top-round(height*scale)-40)//2)
-        self.minsize(780,600);self.geometry(f'{width}x{height}+{x}+{y}')
+        self.minsize(780,600);self.geometry(f'{width}x{height}')
         self.configure(fg_color=T.BG_MAIN);self.grid_columnconfigure(0,weight=1);self.grid_rowconfigure(4,weight=1)
         self.files=[];self.source_root=None;self.controls=[];self.running=False;self.processor=None
         self.events=queue.Queue();self.cancel_event=threading.Event();self.started=0

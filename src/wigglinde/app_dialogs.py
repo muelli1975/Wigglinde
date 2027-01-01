@@ -11,7 +11,7 @@ TEXT = '#f2f2f2'
 GOLD = '#c6a95e'
 
 
-class ActionDialog(simpledialog.Dialog):
+class ActionDialog(ui.DialogPlacement, simpledialog.Dialog):
     def __init__(self, parent, title, message, action, cancel=None, *, entry=False, symbol=''):
         self.message = message
         self.action_text = action
