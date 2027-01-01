@@ -13,6 +13,23 @@ from wigglinde.export_options import WiggleOptions
 
 
 class PhotoImportTests(unittest.TestCase):
+    def test_full_sbs_keeps_outer_columns(self):
+        with TemporaryDirectory() as d:
+            for width in (512, 513, 515):
+                path = Path(d) / 'sample_sbs.png'
+                half = width // 2
+                photo = Image.new('RGB', (width, 16), 'green')
+                photo.paste('red', (0, 0, half, 16))
+                photo.paste('blue', (width-half, 0, width, 16))
+                photo.putpixel((width-1, 0), (23, 45, 67))
+                photo.save(path)
+                original_bytes = path.read_bytes()
+                (left, right), original, _ = read_pair(path, WiggleOptions())
+                self.assertEqual(original, (half, 16))
+                self.assertEqual(left.tobytes(), photo.crop((0, 0, half, 16)).tobytes())
+                self.assertEqual(right.tobytes(), photo.crop((width-half, 0, width, 16)).tobytes())
+                self.assertEqual(path.read_bytes(), original_bytes)
+
     def test_still_and_animation(self):
         with TemporaryDirectory() as d:
             folder = Path(d).resolve()

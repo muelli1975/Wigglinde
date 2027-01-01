@@ -61,6 +61,8 @@ AVIF defaults to 720p at 30 fps and loops continuously.
 
 ## Input and output
 
+For Full-SBS photos with an odd width, only the center column is omitted. Both views keep their outer edges and have equal widths.
+
 ### Output and depth maps
 
 The default destination is `output` beside the selected image or inside the selected

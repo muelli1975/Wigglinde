@@ -31,8 +31,8 @@ def read_pair(path,options):
     with Image.open(path) as source:
         image=working_rgb(source)
         w,h=image.size
-        if w%2:raise ValueError('Das SBS-Bild muss zwei gleich breite Halbbilder enthalten.')
-        eyes=[image.crop((0,0,w//2,h)),image.crop((w//2,0,w,h))]
+        if w<2:raise ValueError('Das SBS-Bild muss zwei gleich breite Halbbilder enthalten.')
+        eyes=[image.crop((0,0,w//2,h)),image.crop((w-w//2,0,w,h))]
         original=(w//2,h);size=options.output_size(*original)
         eyes=[e.resize(size,Image.Resampling.LANCZOS) if e.size!=size else e for e in eyes]
         pair=[np.asarray(e).copy() for e in eyes]

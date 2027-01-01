@@ -65,6 +65,8 @@ AVIF startet mit 720p bei 30 fps und wird als Endlosschleife abgespielt.
 
 ## Eingabe und Ausgabe
 
+Bei Full-SBS-Fotos mit ungerader Breite entfällt nur die mittlere Pixelspalte. Beide Halbbilder bleiben gleich breit, die Außenkanten bleiben erhalten.
+
 ### Ausgabe und Tiefenkarten
 
 Standardziel ist `output` neben dem Einzelbild beziehungsweise im gewählten Bildordner.
