@@ -12,5 +12,68 @@
     0.64
   ],
   "mode": "probe",
-  "workflow_commit": "0827cec222fd8cda276bfe5ff183fef15a854dd6"
+  "workflow_commit": "0827cec222fd8cda276bfe5ff183fef15a854dd6",
+  "regular_timing_run": {
+    "commit": "75487f2a1941c07de341ef7090d170d5e58898fe",
+    "archive_sha256": "9f9d918ce6369afe7ea213a6b6de5a4e08d97ba47d5687be910178ece7a85df8",
+    "exe_sha256": "7193c4fbfb5e252f80f66a95ac6cedab01f3b277dd1f7bc5b89f492b92020ada",
+    "first": 0.781,
+    "workflow_job": "https://github.com/muelli1975/Wigglinde/actions/runs/53194684563/job/164727857960"
+  },
+  "medians": {
+    "Wigglinde/1.2/Windows_x64/regular/normal/144-96-120/144/0": {
+      "seconds": 0.625,
+      "samples": [
+        0.625,
+        0.64,
+        0.609
+      ],
+      "evidence": "https://github.com/muelli1975/Wigglinde/actions/runs/53194684563/job/164727857960"
+    },
+    "Wigglinde/1.2/Windows_x64/regular/normal/144-96-120/144/1": {
+      "seconds": 0.625,
+      "samples": [
+        0.625,
+        0.609,
+        0.625
+      ],
+      "evidence": "https://github.com/muelli1975/Wigglinde/actions/runs/53194684563/job/164727857960"
+    },
+    "Wigglinde/1.2/Windows_x64/regular/normal/144-96-120/96/0": {
+      "seconds": 0.609,
+      "samples": [
+        0.625,
+        0.609,
+        0.578
+      ],
+      "evidence": "https://github.com/muelli1975/Wigglinde/actions/runs/53194684563/job/164727857960"
+    },
+    "Wigglinde/1.2/Windows_x64/regular/normal/144-96-120/96/1": {
+      "seconds": 0.594,
+      "samples": [
+        0.609,
+        0.594,
+        0.594
+      ],
+      "evidence": "https://github.com/muelli1975/Wigglinde/actions/runs/53194684563/job/164727857960"
+    },
+    "Wigglinde/1.2/Windows_x64/regular/normal/144-96-120/120/0": {
+      "seconds": 0.625,
+      "samples": [
+        0.609,
+        0.625,
+        0.625
+      ],
+      "evidence": "https://github.com/muelli1975/Wigglinde/actions/runs/53194684563/job/164727857960"
+    },
+    "Wigglinde/1.2/Windows_x64/regular/normal/144-96-120/120/1": {
+      "seconds": 0.625,
+      "samples": [
+        0.625,
+        0.625,
+        0.594
+      ],
+      "evidence": "https://github.com/muelli1975/Wigglinde/actions/runs/53194684563/job/164727857960"
+    }
+  }
 }
