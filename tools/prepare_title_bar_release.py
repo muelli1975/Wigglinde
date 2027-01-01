@@ -13,7 +13,7 @@ import tarfile
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PLAN = ROOT / '.github/dialog-update.json'
+PLAN = ROOT / 'tools/runtime.json'
 PORTABLE = ROOT / 'portable'
 APPLICATION = PORTABLE / 'Wigglinde'
 CANDIDATES = ROOT / 'title-bar-release'
@@ -56,7 +56,8 @@ def download(plan, name, mac):
     run('gh', 'release', 'download', plan['tag'], '--repo', plan['repository'],
         '--pattern', name, '--dir', folder)
     archive = folder / name
-    assert digest(archive) == plan['assets'][name], name
+    if digest(archive) != json.loads(PLAN.read_text())['assets'][name]:
+        raise ValueError('Runtime digest mismatch: ' + name)
     unpack(archive, PORTABLE, mac)
     if mac:
         run('codesign', '--verify', '--deep', '--strict', APPLICATION / BUNDLE)
@@ -82,6 +83,8 @@ def repackage(name, executable, mac):
         run('codesign', '--verify', '--deep', '--strict', app)
 
     source = APPLICATION / 'source'
+    if source.is_dir():
+        shutil.rmtree(source)
     for raw in subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).split(b'\0'):
         if raw:
             path = Path(raw.decode())

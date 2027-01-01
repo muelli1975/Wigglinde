@@ -76,13 +76,6 @@ jobs:
         assert (platform.system(),platform.machine())==(system,arch)
         mac=system=='Darwin'
         name='Wigglinde_1.1_'+label+('.zip' if mac else '.tar.gz')
-        data=json.loads(subprocess.check_output(['gh','api','repos/'+p['repository']+'/releases/tags/'+p['tag']]))
-        assert data['tag_name']==p['tag'] and not data['draft']
-        item,=[x for x in data['assets'] if x['name']==name]
-        digest=item['digest']
-        assert digest.startswith('sha256:') and len(digest)==71
-        print(name,digest,flush=True)
-        p['assets'][name]=digest
         r.download(p,name,mac)
         info=r.APPLICATION/'build-info.json'
         metadata=json.loads(info.read_text())

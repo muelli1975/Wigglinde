@@ -1,6 +1,6 @@
 # Repository guidance
 
-Read `DESIGN_STANDARD_STEREOTOOLS.txt` before GUI, labels, interaction, output-path,
+Read `GUI_STANDARD.md` before GUI, labels, interaction, output-path,
 or asset changes. The file is an unchanged reference from SplatTricia; its explicit
 rules for other projects do not become Wigglinde features. Read `docs/PROJECT.md`
 for this project's agreed scope and `docs/DEVELOPMENT.md` for its actual status.

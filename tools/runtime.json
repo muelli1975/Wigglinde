@@ -1,0 +1,10 @@
+{
+  "repository": "muelli1975/Wigglinde",
+  "tag": "v1.1",
+  "assets": {
+    "Wigglinde_1.1_Linux_x64.tar.gz": "sha256:483d214f7d0bd4f52365c47fc129dd4c53fc9d1147e5c7c915b59ed7c8e078a7",
+    "Wigglinde_1.1_macOS_AppleSilicon.zip": "sha256:9ad89bae391347a91747389e8f9cf94dac89601b84979aa67d8f519cb0941fea",
+    "Wigglinde_1.1_macOS_Intel.zip": "sha256:98f8e292674224b74415e507d31ca386556177f64a2d255ca6a060e86d0d9a16",
+    "Wigglinde_1.1_Windows_x64.zip": "sha256:b639d1777f1d15425010b1b8f373271167dc88b6286e116d99c0d78f9ec04fc6"
+  }
+}

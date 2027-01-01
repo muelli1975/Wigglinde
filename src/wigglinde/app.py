@@ -137,6 +137,7 @@ class WigglindeApp(ctk.CTk):
             self.update_idletasks()
         if self.tk.call("info", "commands", str(self)):
             self.update_idletasks()
+            ui.fit_initial_position(self)
             self.attributes("-alpha", 1.0)
 
     def tr(self,key,**values):return tr(self.locale,key,**values)
