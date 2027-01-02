@@ -17,22 +17,8 @@ if source=='portable':
             obj=json.loads(p.read_text(encoding='utf-8-sig'))
             obj.update(version=version,source_commit=os.environ['GITHUB_SHA'],test_build=True)
             p.write_text(json.dumps(obj,indent=2),encoding='utf-8')
-    # Include only tracked files from the tested revision in the source snapshot.
-    import subprocess
-    snapshot = base / "source"
-    if snapshot.is_dir():
-        shutil.rmtree(snapshot)
-    snapshot.mkdir()
-    tracked = subprocess.check_output(["git", "ls-files", "-z"]).decode("utf-8")
-    for item in tracked.strip(chr(0)).split(chr(0)):
-        path = Path(item)
-        if path.parts[0] not in {"src", "tests", "docs", "scripts", "assets", "tools", "licenses"} and (
-                len(path.parts) > 1 or path.name.startswith(".")):
-            continue
-        if path.is_file():
-            destination = snapshot / path
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(path, destination)
+    from package_guard import copy_sources
+    copy_sources(base / 'source')
     install(base)
     with zipfile.ZipFile(zipname,'w',zipfile.ZIP_DEFLATED,compresslevel=2) as z:
         for file in base.rglob('*'):

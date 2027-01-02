@@ -127,14 +127,11 @@ def main():
     (notices / 'FFmpeg-build.txt').write_bytes(subprocess.check_output([get_ffmpeg_exe(), '-version']))
     download('https://raw.githubusercontent.com/FFmpeg/FFmpeg/n7.0.2/COPYING.GPLv3', notices / 'FFmpeg-GPL-3.0.txt')
     shutil.copy2(ROOT / 'THIRD_PARTY.md', target / 'THIRD_PARTY.md')
-    run(sys.executable, ROOT / 'scripts/portable_layout.py', target, '--install')
-    source = target / 'source'
-    for raw in subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).split(b'\0'):
-        if raw:
-            file = Path(raw.decode())
-            destination = source / file
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / file, destination)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    from package_guard import copy_sources
+    copy_sources(target / 'source')
+    from portable_layout import install
+    install(target)
     commit = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     info = dict(version=__version__, renderer='RVS CPU Precision 1 Simple 5', commit=commit, platform=args.label, python=sys.version,
                 models=list(MODELS), default_model=DEFAULT_MODEL, model_sha256=MODEL_SHA, igev_sha256=IGEV_SHA, model_precision={'CPU': 'float32'},
@@ -149,6 +146,8 @@ def main():
     else:
         with tarfile.open(archive, 'w:gz') as handle:
             handle.add(target, arcname='Wigglinde')
+    from package_guard import verify
+    verify(archive)
     # Exercise the shipped archive, not the source interpreter or staging folder.
     output = ROOT / 'output'
     output.mkdir(exist_ok=True)

@@ -57,13 +57,11 @@ def main():
     (notices/'FFmpeg-build.txt').write_bytes(subprocess.check_output([get_ffmpeg_exe(),'-version']))
     with urllib.request.urlopen('https://raw.githubusercontent.com/FFmpeg/FFmpeg/n7.0.2/COPYING.GPLv3',timeout=60) as response:
         (notices/'FFmpeg-GPL-3.0.txt').write_bytes(response.read())
-    # Exact project source, without model files, external checkouts or local output.
-    source=target/'source';source.mkdir()
-    data=subprocess.check_output(['git','ls-files','-z']).split(b'\0')
-    for raw in data:
-        if not raw:continue
-        f=Path(raw.decode())
-        if f.is_file():dest=source/f;dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(f,dest)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    from package_guard import copy_sources
+    copy_sources(target / 'source')
+    from portable_layout import install
+    install(target)
     (target/'build-info.json').write_text(json.dumps(dict(commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),version=__version__,renderer='RVS CPU Precision 1 Simple 5',models=list(MODELS),default_model=DEFAULT_MODEL,model_precision={'CPU':'float32','GPU':'mixed_float16_float32'},devices='CPU / DirectML (stereo), CPU (RVS)',packages={n:metadata.version(n) for n in ['numpy','pillow','onnxruntime-directml','customtkinter','imageio-ffmpeg']}),indent=2))
     # Explicit development smoke test, not an application startup operation.
     subprocess.run([str((target/'Wigglinde.exe').resolve()),'--self-test',str(Path('output/windows-smoke.json').resolve())],check=True,timeout=600)
@@ -71,6 +69,8 @@ def main():
     with zipfile.ZipFile(archive,'w',zipfile.ZIP_DEFLATED,6) as z:
         for f in target.rglob('*'):
             if f.is_file() and '_temp' not in f.parts and f.relative_to(target).parts[0]!='logs' and f.name!='settings.json':z.write(f,f.relative_to(target.parent))
+    from package_guard import verify
+    verify(archive)
     import hashlib
     verification=dict(status='passed',version=__version__,models=list(MODELS),platform='Windows_x64',commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),filename=archive.name,bytes=archive.stat().st_size,sha256=hashlib.sha256(archive.read_bytes()).hexdigest(),actual_packaged_application_tested=True,renderer='RVS CPU Precision 1 Simple 5')
     Path('output/package-verification.json').write_text(json.dumps(verification,indent=2),encoding='utf-8')

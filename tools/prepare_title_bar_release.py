@@ -93,15 +93,9 @@ def repackage(name, executable, mac):
         run('codesign', '--force', '--sign', '-', app)
         run('codesign', '--verify', '--deep', '--strict', app)
 
-    source = APPLICATION / 'source'
-    if source.is_dir():
-        shutil.rmtree(source)
-    for raw in subprocess.check_output(['git', 'ls-files', '-z'], cwd=ROOT).split(b'\0'):
-        if raw:
-            path = Path(raw.decode())
-            destination = source / path
-            destination.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / path, destination)
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    from package_guard import copy_sources
+    copy_sources(APPLICATION / 'source')
     info_path = APPLICATION / 'build-info.json'
     info = json.loads(info_path.read_text(encoding='utf-8'))
     info['commit'] = os.environ['GITHUB_SHA']

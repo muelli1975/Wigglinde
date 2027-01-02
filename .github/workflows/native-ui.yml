@@ -192,6 +192,17 @@ jobs:
         retention-days: 1
         compression-level: 0
       if: (always() && env.EXE != '') && contains(github.event.head_commit.message, '[structure-test]') == false
+    - name: Check final archive against reviewed package paths
+      shell: bash
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+        archives=()
+        for file in dist/Wigglinde_1.2_${{ matrix.label }}.*; do
+          case "$file" in *.zip|*.tar.gz) archives+=("$file") ;; esac
+        done
+        test "${#archives[@]}" -eq 1
+        python3 scripts/package_guard.py "${archives[0]}"
     - name: Compare packaged files, installed sizes and notices
       if: contains(github.event.head_commit.message, '[contents-test]')
       uses: muelli1975/StereoFine/.github/actions/package-inventory@8180e2369f1806952baff6fad9fa3ec97eee34f4
