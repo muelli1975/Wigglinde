@@ -28,8 +28,16 @@ for path in sorted((root / 'src/wigglinde').rglob('*.py')):
     entries.append((name, str(path), 'PYMODULE'))
     code[name] = compile(path.read_bytes(), relative.as_posix() + '.py', 'exec', optimize=0)
 
-# The previous application may never have imported Tk's modal dialog module.
-for module in ('tkinter.simpledialog', 'tkinter.dialog'):
+# The common controls draw bitmap indicators with the bundled Pillow runtime.
+modules = ['tkinter.simpledialog', 'tkinter.dialog']
+if 'PIL.ImageDraw' not in code:
+    import PIL
+    if PIL.__version__ not in code['PIL._version'].co_consts:
+        raise ValueError('Pillow must match the packaged runtime')
+    modules.extend(['PIL.ImageDraw', 'PIL.ImageColor', 'PIL.ImageFont'])
+    if importlib.util.find_spec('PIL.ImageText'):
+        modules.append('PIL.ImageText')
+for module in modules:
     if module not in code:
         source = Path(importlib.util.find_spec(module).origin)
         entries.append((module, str(source), 'PYMODULE'))
