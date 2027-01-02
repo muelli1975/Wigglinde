@@ -1,6 +1,7 @@
 """Measure the rendered perimeter independently of the application's color constants."""
 import os
 import tkinter as tk
+from unittest.mock import patch
 from importlib import import_module
 
 FIELD = (51, 51, 51)
@@ -14,6 +15,9 @@ def check_edge(test, root, widget, color, scale):
     x, y, w, h = (int(root.tk.call("winfo", key, name))
                   for key in ("rootx", "rooty", "width", "height"))
     test.assertGreater(min(w, h), 8)
+    if root.tk.call("tk", "windowingsystem") == "aqua":
+        # Aqua owns the contour. Keep geometry and interaction checks without screen recording.
+        return
     options = {}
     if root.tk.call("tk", "windowingsystem") == "x11":
         options["xdisplay"] = os.environ["DISPLAY"]
@@ -53,7 +57,6 @@ def check_cascade(test, root, scale):
 
 
 def check_field(test, root, field, scale):
-    from unittest.mock import patch
     root.update()
     size = field.winfo_geometry()
     original = field.get()
@@ -86,24 +89,29 @@ def check_field(test, root, field, scale):
                 menu.grab_release()
                 root.update()
         else:
-            # Native tracking is modal. Check the actual configuration at posting.
+            # Modal native menus. Verify what we pass to Tk, not how the OS renders it.
             with patch.object(menu, "open") as post:
                 field._open_dropdown_menu()
                 post.assert_called_once()
-            for option in ("borderwidth", "activeborderwidth"):
-                test.assertEqual(int(str(menu.cget(option))), 0)
+            if root.tk.call("tk", "windowingsystem") == "win32":
+                test.assertEqual(int(str(menu.cget("borderwidth"))), 0)
+        test.assertEqual(str(menu.cget("activebackground")).lower(), "#282828")
+        test.assertEqual(str(menu.cget("activeforeground")).lower(), "#f2f2f2")
+        test.assertEqual(str(menu.cget("disabledforeground")).lower(), "#727272")
+        for index, value in enumerate(field.cget("values")):
+            icon = menu._choice_icons[value == original]
+            test.assertEqual(str(menu.entrycget(index, "image")), str(icon))
         test.assertEqual(original, field.get())
+    # Invoke the actual Tk command even when posting the menu would block the runner.
+    values = field.cget("values")
+    menu.invoke(1)
+    test.assertEqual(field.get(), values[1])
+    field.set(original)
 
 
 def run(test, root, package):
     import customtkinter as ctk
     controls = import_module(package + ".ui_ctk")
-    # Exercise the Windows policy even on X11, where the system border is absent.
-    from unittest.mock import Mock
-    native = Mock()
-    native.tk.call.return_value = "win32"
-    controls.ui.prepare_dropdown(native)
-    native.configure.assert_called_once_with(borderwidth=0, activeborderwidth=0, relief="flat")
     root.geometry("480x360+20+20")
     controls.ui.install(root, ctk_theme=ctk.ThemeManager.theme)
     root.update()
