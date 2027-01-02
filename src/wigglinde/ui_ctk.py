@@ -1,4 +1,4 @@
-"""CustomTkinter controls for desktop standard 0.14."""
+"""CustomTkinter controls for desktop standard 0.15."""
 import tkinter as tk
 from tkinter import font
 import customtkinter as ctk
@@ -18,6 +18,15 @@ def reveal(widget):
                 parent.yview_moveto(parent.yview()[0] + (top if top < 0 else bottom) / extent)
             break
         parent = parent.master
+
+
+class _InputEdge(ui.InputEdge):
+    def reveal_input(self):
+        reveal(self)
+
+
+class CTkEntry(_InputEdge, ctk.CTkEntry):
+    """Single-line text and numeric input."""
 
 
 class _Control:
