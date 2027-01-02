@@ -1,5 +1,6 @@
 """External actions on the ordinary archive. No import from the application."""
 from ui_windows import *
+import ui_opening
 from ui_actions import HELP, required_dialogs, inside, require
 from ui_review import box
 from ui_ready import sample
@@ -28,7 +29,7 @@ def wait_for(predicate, seconds=3):
     while time.monotonic()-start < seconds:
         if result := predicate():
             return result
-        time.sleep(.025)
+        time.sleep(.008)
     raise TimeoutError(predicate.__name__)
 
 
@@ -36,7 +37,7 @@ def interact(row, proc, name):
     dpi, lang = row['dpi'], row['language']
     index = ('de','en').index(lang)
     h, title, _ = wait_for(lambda: next((w for w in windows(proc.pid) if APP.lower() in w[1].lower()),None),35)
-    time.sleep(.65)
+    row['main_opening'] = ui_opening.watch(h,out,name+'-regular')
     work, cr, origin = W.RECT(), W.RECT(), W.POINT()
     require(u.SystemParametersInfoW(48,0,c.byref(work),0),'work area')
     require(u.GetClientRect(h,c.byref(cr)) and u.ClientToScreen(h,c.byref(origin)),'client')
@@ -100,11 +101,16 @@ def interact(row, proc, name):
             def single_dialog():
                 views = [win for win in windows(proc.pid) if win[0]!=h and win[1]]
                 require(len(views)<=1,f'multiple dialogs {views}')
-                if views and u.GetForegroundWindow()==views[0][0]:
+                if views:
                     return views[0]
             dh, visible, _ = wait_for(single_dialog,5)
             elapsed = round(time.monotonic()-start,3)
-            time.sleep(.6)
+            if APP in PICKER and visible in PICKER[APP]:
+                time.sleep(.6)  # Native file picker.
+            else:
+                series = ui_opening.watch(dh,out,f'{name}-dialog-{len(row["dialogs"])}',
+                                          static=visible in HELP.get(APP, ()))
+                row.setdefault('dialog_openings', []).append(series)
             from ui_icons import check_icon
             # Common file pickers are owned by the operating system.
             class_name = c.create_unicode_buffer(128)

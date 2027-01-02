@@ -124,6 +124,7 @@ class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
         kwargs.update(corner_radius=0, dynamic_resizing=False)
         super().__init__(*args, **kwargs)
         self._navigation()
+        ui.track_dropdown(self._dropdown_menu)
         self._full_choice = ui.ControlHint(self, self._overflow_text)
         if lines > 1:
             self._text_label.configure(height=lines, justify="left")
@@ -150,7 +151,7 @@ class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
         self._canvas.itemconfig("inner_parts_right", fill="#282828" if enabled and self._over else "#202020")
         self._canvas.itemconfig("dropdown_arrow", fill=ui.LIGHT if enabled else ui.MUTED)
         focused = enabled and self._focused and ui.keyboard_focus(self)
-        self._outline(ui.LIGHT if focused else ui.EDGE, dash=focused)
+        ui.field_edge(self._canvas, focused, dashed=True)
 
     def invoke(self):
         if self._state != "disabled":
@@ -159,6 +160,7 @@ class CTkOptionMenu(_Control, ctk.CTkOptionMenu):
     def _open_dropdown_menu(self):
         self._full_choice.hide()
         menu = self._dropdown_menu
+        ui.prepare_dropdown(menu)
         size = font.Font(root=self, font=menu.tk.call(menu._w, "cget", "-font")).metrics("linespace")
         self._ticks = [ui.tick(self, active, size) for active in (False, True)]
         for index, value in enumerate(self._values):
